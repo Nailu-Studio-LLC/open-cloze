@@ -2,9 +2,9 @@
 
 Free, open-source fill-in-the-blank practice for academic English vocabulary.
 
-**Status: early development.** There is no app to use yet. The server loads
-content and serves the practice queue and settings, but cannot grade answers, so
-the web app runs on a mock of the API.
+**Status: early development.** There is no app to use yet. In local mode the
+server loads content, serves the practice queue and settings, grades answers and
+schedules reviews. The web app still runs on a mock of the API.
 
 ## Web app on the mock API
 

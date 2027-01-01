@@ -13,7 +13,7 @@ use axum::body::{Body, to_bytes};
 use axum::http::{Request, header};
 use jiff::Timestamp;
 use jiff_sqlx::ToSqlx;
-use open_cloze_server::auth::{LOCAL_USER_ID, ensure_local_user};
+use open_cloze_server::auth::ensure_local_user;
 use open_cloze_server::config::Config;
 use open_cloze_server::content::load_content;
 use open_cloze_server::{AppState, app};
@@ -155,14 +155,14 @@ pub async fn add_card(pool: &PgPool, user: Uuid, word: &str, introduced: &str, d
     .unwrap();
 }
 
-/// Adds a review of a sentence by the local user.
-pub async fn add_review(pool: &PgPool, word: &str, sentence: &str, when: &str) {
+/// Adds a review of a sentence.
+pub async fn add_review(pool: &PgPool, user: Uuid, word: &str, sentence: &str, when: &str) {
     sqlx::query(
         "INSERT INTO reviews (user_id, id, word_id, sentence_id, rating, hint_used,
              reviewed_at, elapsed_days, due_at)
          VALUES ($1, gen_random_uuid(), $2, $3, 3, false, $4, 0, $4)",
     )
-    .bind(LOCAL_USER_ID)
+    .bind(user)
     .bind(word)
     .bind(sentence)
     .bind(at(when).to_sqlx())

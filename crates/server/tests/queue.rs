@@ -124,14 +124,42 @@ async fn the_least_recently_seen_sentence_is_used(pool: PgPool) {
     let sentence = async || queue(&app).await[0]["sentence_id"].clone();
 
     assert_eq!(sentence().await, "subtle-1001");
-    add_review(&pool, "subtle", "subtle-1001", "2026-12-01T00:00:00Z").await;
+    add_review(
+        &pool,
+        LOCAL_USER_ID,
+        "subtle",
+        "subtle-1001",
+        "2026-12-01T00:00:00Z",
+    )
+    .await;
     assert_eq!(sentence().await, "subtle-1002");
-    add_review(&pool, "subtle", "subtle-1002", "2026-12-02T00:00:00Z").await;
+    add_review(
+        &pool,
+        LOCAL_USER_ID,
+        "subtle",
+        "subtle-1002",
+        "2026-12-02T00:00:00Z",
+    )
+    .await;
     assert_eq!(sentence().await, "subtle-1003");
-    add_review(&pool, "subtle", "subtle-1003", "2026-12-03T00:00:00Z").await;
+    add_review(
+        &pool,
+        LOCAL_USER_ID,
+        "subtle",
+        "subtle-1003",
+        "2026-12-03T00:00:00Z",
+    )
+    .await;
     assert_eq!(sentence().await, "subtle-1001");
     // The latest time a sentence was seen is what counts.
-    add_review(&pool, "subtle", "subtle-1001", "2026-12-04T00:00:00Z").await;
+    add_review(
+        &pool,
+        LOCAL_USER_ID,
+        "subtle",
+        "subtle-1001",
+        "2026-12-04T00:00:00Z",
+    )
+    .await;
     assert_eq!(sentence().await, "subtle-1002");
 }
 
@@ -205,13 +233,31 @@ async fn no_item_reveals_the_answer(pool: PgPool) {
 async fn users_see_only_their_own_progress(pool: PgPool) {
     let app = test_app(pool.clone(), at(NOW)).await;
     let other = add_user(&pool).await;
-    add_card(&pool, other, "graph", NOW, NOW).await;
-    app.patch("/api/settings", json!({"new_per_day": 1})).await;
+    // The other user has the first word due, introduced today, and has seen its
+    // first sentence. Their settings would show the local user nothing.
+    add_card(&pool, other, "subtle", NOW, NOW).await;
+    add_review(&pool, other, "subtle", "subtle-1001", NOW).await;
+    sqlx::query("UPDATE settings SET new_per_day = 0, language = 'zz' WHERE user_id = $1")
+        .bind(other)
+        .execute(&pool)
+        .await
+        .unwrap();
+    // As many as there are words, so that one counted wrongly shows.
+    app.patch("/api/settings", json!({"new_per_day": 4})).await;
 
     let items = queue(&app).await;
     let (_, summary) = app.get("/api/practice/summary").await;
+    let (_, more) = app.post("/api/practice/more-new", json!({})).await;
 
-    assert_eq!(word_ids(&items), ["subtle"]);
+    assert_eq!(word_ids(&items), ["subtle", "obtain", "effect", "graph"]);
     assert_eq!(items[0]["is_new"], true);
-    assert_eq!(summary, json!({"reviews_due": 0, "new_left": 1}));
+    assert_eq!(items[0]["sentence_id"], "subtle-1001");
+    assert_eq!(summary, json!({"reviews_due": 0, "new_left": 4}));
+    assert_eq!(more, json!({"reviews_due": 0, "new_left": 4}));
+    let extra: i32 = sqlx::query_scalar("SELECT extra_new FROM settings WHERE user_id = $1")
+        .bind(other)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(extra, 0);
 }

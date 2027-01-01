@@ -8,7 +8,7 @@ use crate::grading::Rating;
 /// The chance of recalling a word that a review is scheduled for.
 const DESIRED_RETENTION: f32 = 0.9;
 
-const SECONDS_PER_DAY: f64 = 86_400.0;
+pub const SECONDS_PER_DAY: f64 = 86_400.0;
 
 /// What FSRS knows about one learner's memory of one word.
 #[derive(Debug, Clone, Copy, PartialEq)]

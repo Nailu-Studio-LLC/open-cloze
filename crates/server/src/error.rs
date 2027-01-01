@@ -63,7 +63,7 @@ impl IntoResponse for ApiError {
 
 /// A failure that is not the client's fault. It is logged, and the reply says
 /// only `internal`.
-fn internal(error: impl std::fmt::Display) -> ApiError {
+pub(crate) fn internal(error: impl std::fmt::Display) -> ApiError {
     tracing::error!(%error, "request failed");
     ApiError(ErrorCode::Internal)
 }
