@@ -40,6 +40,12 @@ pub struct PracticeItem {
     pub is_new: bool,
 }
 
+#[derive(Deserialize)]
+pub struct QueueParams {
+    /// Comma-separated word ids that the client already holds.
+    pub exclude: Option<String>,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct Queue {
     #[schema(max_items = 20)]

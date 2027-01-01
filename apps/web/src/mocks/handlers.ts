@@ -1,5 +1,5 @@
 // A fake API that keeps its state in memory until the page reloads.
-// It grades simply: the exact word, the one typo "subtel", or wrong.
+// It grades simply: the exact word, the two near misses below, or wrong.
 import { HttpResponse } from 'msw'
 import { http } from 'msw/http'
 import type { components } from '../api/schema.ts'
@@ -10,7 +10,17 @@ type Schemas = components['schemas']
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 
+// The only answers that get a second try, by word id.
+const NEAR_MISSES: Record<
+  string,
+  { answer: string; reason: Schemas['NearMissReason'] }
+> = {
+  subtle: { answer: 'subtel', reason: 'typo' },
+  criterion: { answer: 'criterion', reason: 'other_form' },
+}
+
 const STATUS: Record<Schemas['ErrorCode'], number> = {
+  invalid_request: 400,
   empty_answer: 400,
   bad_origin: 403,
   bad_host: 403,
@@ -104,13 +114,12 @@ function attempt(body: Schemas['AttemptRequest']) {
   if (progress === 'done') return fail('card_not_due')
 
   const correct = !body.gave_up && answer === normalise(found.answer)
-  if (!correct && !body.gave_up && !body.second_try) {
-    if (answer === 'subtel' && found.answer === 'subtle') {
-      return HttpResponse.json<Schemas['AttemptResponse']>({
-        outcome: 'near_miss',
-        reason: 'typo',
-      })
-    }
+  const near = NEAR_MISSES[found.word_id]
+  if (!body.gave_up && !body.second_try && answer === near?.answer) {
+    return HttpResponse.json<Schemas['AttemptResponse']>({
+      outcome: 'near_miss',
+      reason: near.reason,
+    })
   }
 
   if (progress === 'new') state.introduced += 1

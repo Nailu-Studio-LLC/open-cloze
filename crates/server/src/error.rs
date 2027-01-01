@@ -1,14 +1,21 @@
 //! API errors: `{"error":{"code":"..."}}`, with a stable code and no prose.
+//!
+//! Handlers read input with [`ApiJson`] and [`ApiQuery`], never axum's `Json`
+//! and `Query`, so that unreadable requests get the same shape.
 
 use axum::Json;
+use axum::extract::{FromRequest, FromRequestParts, Query, Request};
 use axum::http::StatusCode;
+use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use utoipa::ToSchema;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ErrorCode {
+    InvalidRequest,
     EmptyAnswer,
     BadOrigin,
     BadHost,
@@ -22,7 +29,7 @@ pub enum ErrorCode {
 impl ErrorCode {
     pub fn status(self) -> StatusCode {
         match self {
-            Self::EmptyAnswer => StatusCode::BAD_REQUEST,
+            Self::InvalidRequest | Self::EmptyAnswer => StatusCode::BAD_REQUEST,
             Self::BadOrigin | Self::BadHost => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::CardNotDue => StatusCode::CONFLICT,
@@ -54,6 +61,36 @@ impl IntoResponse for ApiError {
     }
 }
 
+const INVALID_REQUEST: ApiError = ApiError(ErrorCode::InvalidRequest);
+
+/// A JSON body.
+pub struct ApiJson<T>(pub T);
+
+impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for ApiJson<T> {
+    type Rejection = ApiError;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, ApiError> {
+        match Json::from_request(request, state).await {
+            Ok(Json(value)) => Ok(Self(value)),
+            Err(_) => Err(INVALID_REQUEST),
+        }
+    }
+}
+
+/// A query string.
+pub struct ApiQuery<T>(pub T);
+
+impl<S: Send + Sync, T: DeserializeOwned> FromRequestParts<S> for ApiQuery<T> {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, ApiError> {
+        match Query::from_request_parts(parts, state).await {
+            Ok(Query(value)) => Ok(Self(value)),
+            Err(_) => Err(INVALID_REQUEST),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -62,6 +99,7 @@ mod tests {
     fn each_code_has_its_status() {
         use ErrorCode::*;
         for (code, status) in [
+            (InvalidRequest, 400),
             (EmptyAnswer, 400),
             (BadOrigin, 403),
             (BadHost, 403),

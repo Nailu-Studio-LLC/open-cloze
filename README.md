@@ -15,8 +15,8 @@ VITE_MOCK=1 npm --prefix apps/web run dev   # http://localhost:5173
 ```
 
 The mock keeps its state until you reload the page. It has 12 sample cards, and
-grades simply: the exact word is correct, `subtel` for `subtle` is a typo, and
-anything else is wrong.
+grades simply. The comment at the top of `apps/web/src/mocks/cards.ts` says what
+to type to reach each state.
 
 ## Local setup
 

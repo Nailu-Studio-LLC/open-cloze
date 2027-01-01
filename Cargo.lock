@@ -284,6 +284,8 @@ dependencies = [
  "axum",
  "serde",
  "serde_json",
+ "tokio",
+ "tower",
  "utoipa",
  "utoipa-axum",
  "uuid",

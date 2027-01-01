@@ -60,6 +60,20 @@ test('a typo gets one retry, then the word is failed', async () => {
   })
 })
 
+test('another form of the word gets one retry, then it is failed', async () => {
+  const first = await attempt('criterion', { answer: 'criterion' })
+  expect(first.data).toEqual({ outcome: 'near_miss', reason: 'other_form' })
+  const second = await attempt('criterion', {
+    answer: 'criterion',
+    second_try: true,
+  })
+  expect(second.data).toMatchObject({
+    outcome: 'wrong',
+    answer: 'criteria',
+    repeat_after: 5,
+  })
+})
+
 describe('the sample cards', () => {
   const full = (c: (typeof cards)[number]) => c.before + c.answer + c.after
 

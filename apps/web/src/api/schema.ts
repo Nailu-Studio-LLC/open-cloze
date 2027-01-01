@@ -159,7 +159,7 @@ export interface components {
             error: components["schemas"]["ErrorDetail"];
         };
         /** @enum {string} */
-        ErrorCode: "empty_answer" | "bad_origin" | "bad_host" | "not_found" | "card_not_due" | "unknown_card" | "invalid_settings" | "internal";
+        ErrorCode: "invalid_request" | "empty_answer" | "bad_origin" | "bad_host" | "not_found" | "card_not_due" | "unknown_card" | "invalid_settings" | "internal";
         ErrorDetail: {
             code: components["schemas"]["ErrorCode"];
         };
@@ -285,7 +285,7 @@ export interface operations {
                     "application/json": components["schemas"]["AttemptResponse"];
                 };
             };
-            /** @description `empty_answer` */
+            /** @description `invalid_request` or `empty_answer` */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -387,6 +387,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Queue"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description `bad_host` */
@@ -504,6 +513,15 @@ export interface operations {
                     "application/json": components["schemas"]["Settings"];
                 };
             };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description `bad_host` or `bad_origin` */
             403: {
                 headers: {
@@ -578,5 +596,5 @@ export const attemptResponseOneOf2OutcomeValues: ReadonlyArray<Extract<Flattened
     outcome: unknown;
 }>["outcome"]> = ["wrong"];
 export const authModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AuthMode"]> = ["local", "google"];
-export const errorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ErrorCode"]> = ["empty_answer", "bad_origin", "bad_host", "not_found", "card_not_due", "unknown_card", "invalid_settings", "internal"];
+export const errorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ErrorCode"]> = ["invalid_request", "empty_answer", "bad_origin", "bad_host", "not_found", "card_not_due", "unknown_card", "invalid_settings", "internal"];
 export const nearMissReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NearMissReason"]> = ["other_form", "typo"];

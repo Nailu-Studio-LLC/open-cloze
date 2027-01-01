@@ -1,4 +1,12 @@
 // Hand-written sample cards. Each one is here to exercise a screen layout or state.
+//
+// How to reach each state (grading is in handlers.ts):
+//   correct       any card: type its `answer` below
+//   typo          "subtle" card: type `subtel`
+//   other form    "criteria" card: type `criterion`
+//   wrong         a second near miss, anything else, or giving up
+//   failed audio  "diminish" card: answer it, right or wrong, then play
+//   no audio      "ambiguous" card: answer it, right or wrong
 export interface MockCard {
   word_id: string
   sentence_id: string

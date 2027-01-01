@@ -34,6 +34,7 @@ npm --prefix apps/web run build
 - `crates/server/src/dto.rs` and `error.rs` are the contract. Never edit
   `apps/web/src/api/schema.ts` by hand: regenerate it and commit it.
 - Document every status a handler can return, so the client's `error` is typed.
+- Read input with `ApiJson` and `ApiQuery` from `error.rs`, not axum's extractors.
 - All UI text lives in `apps/web/src/i18n/en.json`.
 - Change the mocks when the API behaviour changes.
 
