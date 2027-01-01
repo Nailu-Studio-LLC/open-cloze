@@ -35,12 +35,12 @@ Then run the server from the repo root:
 
 ```sh
 cargo run -p open-cloze-server -- migrate        # create or update the tables
-cargo run -p open-cloze-server -- load-content   # load the words in CONTENT_DIR
+cargo run -p open-cloze-server -- load-content   # load the words in content/data
 cargo run -p open-cloze-server -- serve          # http://127.0.0.1:8080/healthz
 ```
 
-`.env.example` loads a few sample words and has no audio. The settings are
-described there.
+There are 50 words so far, and no audio yet. The settings are described in
+`.env.example`.
 
 Local mode has no sign-in, so do not expose the server to a network. It only
 answers requests for the host names in `ALLOWED_HOSTS`.
@@ -49,16 +49,20 @@ The database password in `compose.dev.yaml` is for local development only.
 
 ## Content pipeline
 
-The pipeline in `content/pipeline` picks example sentences for the words. So far it
-finds candidates for a person to review. You need [uv](https://docs.astral.sh/uv/).
+The pipeline in `content/pipeline` finds candidate sentences for the words. The ones
+chosen in a review are listed in `content/review/pilot.jsonl`, and the pipeline builds
+the files in `content/data` from it. You need [uv](https://docs.astral.sh/uv/).
 
 ```sh
 cd content/pipeline
 uv run pipeline fetch                # download the word lists and sentences
 uv run pipeline candidates --top 50  # leave out --top for all words
+uv run pipeline build                # write content/data from the review
+uv run pipeline validate             # check content/data
 ```
 
-The candidates are written to `content/work/candidates.jsonl`.
+The candidates are written to `content/work/candidates.jsonl`. Add `--per-word 50` to
+see more than 10 for each word.
 
 ## Licence
 

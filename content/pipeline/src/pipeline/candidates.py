@@ -1,12 +1,11 @@
 """Finds sentences that could practise each word."""
 
-import heapq
-import re
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from pipeline.matching import find_tokens, forms_in
 from pipeline.words import Word
 
 MIN_WORDS = 5
@@ -14,10 +13,6 @@ MAX_WORDS = 16
 IDEAL_WORDS = 9
 PER_WORD = 10
 
-# A word may hold apostrophes and hyphens, and a number may hold separators.
-TOKEN = re.compile(r"[^\W_]+(?:(?:['\-]|(?<=\d)[.,:](?=\d))[^\W_]+)*")
-# Each replacement is one character, so positions in the original text stay the same.
-PLAIN = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "‐": "-", "‑": "-"})
 CONTRACTIONS = ("n't", "'s", "'re", "'ve", "'ll", "'d", "'m")
 IRREGULAR = {"ca": "can", "wo": "will", "sha": "shall"}
 
@@ -44,10 +39,12 @@ def find_candidates(
     sentences: Iterable[tuple[str, str, str]],
     native_authors: set[str],
     common_words: set[str],
+    per_word: int | None = PER_WORD,
 ) -> dict[str, list[Candidate]]:
     """Returns the best candidates for each word id, best first.
 
-    `sentences` holds (id, text, author) and is read once.
+    `sentences` holds (id, text, author) and is read once. If `per_word` is
+    None, every candidate is returned.
     """
     words_by_form = defaultdict(list)
     for word in words:
@@ -58,7 +55,7 @@ def find_candidates(
     for source_id, text, author in sentences:
         if author in ("", "\\N"):
             continue
-        matches = list(TOKEN.finditer(text.translate(PLAIN)))
+        matches = find_tokens(text)
         if not MIN_WORDS <= len(matches) <= MAX_WORDS:
             continue
         tokens = [match.group().lower() for match in matches]
@@ -67,15 +64,12 @@ def find_candidates(
         places = defaultdict(list)
         mentions = defaultdict(int)
         for match, token in zip(matches, tokens, strict=True):
-            form = token if token in words_by_form else token.removesuffix("'s")
-            if form in words_by_form:
+            for form in forms_in(token, words_by_form):
+                is_whole = token in (form, f"{form}'s")
                 for word_id in words_by_form[form]:
-                    places[word_id].append((match.start(), match.start() + len(form)))
                     mentions[word_id] += 1
-            elif "-" in token:
-                for part in token.split("-"):
-                    for word_id in words_by_form.get(part.removesuffix("'s"), ()):
-                        mentions[word_id] += 1
+                    if is_whole:
+                        places[word_id].append((match.start(), match.start() + len(form)))
 
         targets = [word_id for word_id in places if mentions[word_id] == 1]
         if not targets or any(_is_blocked(token) for token in tokens):
@@ -93,7 +87,7 @@ def find_candidates(
             found[word_id].append((key, candidate))
 
     return {
-        word_id: [candidate for _, candidate in heapq.nsmallest(PER_WORD, ranked, lambda r: r[0])]
+        word_id: [candidate for _, candidate in sorted(ranked, key=lambda r: r[0])[:per_word]]
         for word_id, ranked in found.items()
     }
 
