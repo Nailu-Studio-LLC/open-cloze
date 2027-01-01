@@ -1,0 +1,23 @@
+# open-cloze
+
+Free, open-source fill-in-the-blank practice for academic English vocabulary.
+
+**Status: early development.** There is no app to use yet.
+
+## Local setup
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and
+[rustup](https://rustup.rs/), which installs the Rust version in `rust-toolchain.toml`.
+
+```sh
+docker compose -f compose.dev.yaml up -d --wait   # Postgres on 127.0.0.1:5433
+cargo test --workspace
+```
+
+The database password in `compose.dev.yaml` is for local development only.
+
+## Licence
+
+The code is licensed under [AGPL-3.0](LICENSE). Word, sentence and audio content
+has its own licences, which will be listed in
+[content/LICENCES.md](content/LICENCES.md) when the content is added.

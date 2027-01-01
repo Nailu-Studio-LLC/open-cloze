@@ -1,0 +1,23 @@
+# Postgres for development and tests only. Not for production.
+name: open-cloze-dev
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: opencloze
+      POSTGRES_PASSWORD: opencloze
+      POSTGRES_DB: opencloze
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h checks TCP, which stays closed until first-run setup is done.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "opencloze", "-d", "opencloze"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-data:
