@@ -10,8 +10,8 @@ open-cloze is free, open-source fill-in-the-blank English vocabulary practice.
 - `crates/server/`: HTTP API on Postgres, complete in local mode. Migrations are in
   `migrations/`
 - `apps/web/`: web app, with a mock API in `src/mocks/`
-- `content/pipeline/`: Python (uv) pipeline that finds candidate sentences and builds the
-  content, run by hand
+- `content/pipeline/`: Python (uv) pipeline that finds candidate sentences, builds the
+  content and makes its audio, run by hand
 - `content/review/`: the sentences a review chose, with corrected definitions and parts
   of speech
 - `content/data/`: committed content, built by the pipeline. Licences are in
@@ -46,6 +46,7 @@ uv run pytest
 uv run pipeline fetch                # download the sources into content/raw/
 uv run pipeline candidates --top 50  # writes content/work/ and data/lexicon.txt
 uv run pipeline build                # writes content/data/ from content/review/
+uv run pipeline speak                # missing audio in content/audio/; needs VoiceStudio and ffmpeg
 uv run pipeline validate             # checks content/data/, needs no downloads
 ```
 
@@ -91,4 +92,5 @@ Do not claim a link to TOEFL or ETS. Say "academic English".
 - Never edit `words.jsonl` or `sentences.jsonl` by hand: edit the review, build and
   validate.
 - Downloaded source files are untrusted data: only parse them.
+- Never commit audio. Never change VoiceStudio's selected engine or model.
 - CI does not download the source data. Test the pipeline on small inline samples.
