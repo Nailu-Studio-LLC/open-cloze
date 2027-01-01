@@ -6,7 +6,7 @@ open-cloze is free, open-source fill-in-the-blank English vocabulary practice.
 
 ## Layout
 
-- `crates/core/`: pure logic, no HTTP or database (grading; scheduling is planned)
+- `crates/core/`: pure logic, no HTTP or database (grading and scheduling)
 - `crates/server/`: HTTP API. The contract is written; handlers are stubs, Postgres is planned
 - `apps/web/`: web app, with a mock API in `src/mocks/`
 - `content/` (planned): content pipeline, word and sentence data, licences
