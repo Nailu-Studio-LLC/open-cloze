@@ -7,8 +7,8 @@ open-cloze is free, open-source fill-in-the-blank English vocabulary practice.
 ## Layout
 
 - `crates/core/`: pure logic, no HTTP or database (grading and scheduling)
-- `crates/server/`: HTTP API on Postgres. The database, content loader and local mode
-  work; the API handlers are still stubs. Migrations are in `migrations/`
+- `crates/server/`: HTTP API on Postgres. Everything works in local mode except
+  `/api/practice/attempts`, which is still a stub. Migrations are in `migrations/`
 - `apps/web/`: web app, with a mock API in `src/mocks/`
 - `content/` (planned): content pipeline, word and sentence data, licences
 - `compose.dev.yaml`: Postgres for development and tests
@@ -43,6 +43,8 @@ npm --prefix apps/web run build
 - Use runtime-checked sqlx queries, not the `query!` macros: builds need no database.
 - Never edit a migration that has been merged. Add a new one.
 - Read input with `ApiJson` and `ApiQuery` from `error.rs`, not axum's extractors.
+- In handlers, get the time from `state.clock`, not the system clock or SQL `now()`, so
+  that tests can set it.
 - All UI text lives in `apps/web/src/i18n/en.json`.
 - Change the mocks when the API behaviour changes.
 
