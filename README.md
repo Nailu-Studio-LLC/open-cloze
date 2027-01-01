@@ -2,9 +2,9 @@
 
 Free, open-source fill-in-the-blank practice for academic English vocabulary.
 
-**Status: early development.** There is no app to use yet. The server has its
-database and loads content, but the API handlers are still stubs, so the web app
-runs on a mock of the API.
+**Status: early development.** There is no app to use yet. The server loads
+content and serves the practice queue and settings, but cannot grade answers, so
+the web app runs on a mock of the API.
 
 ## Web app on the mock API
 

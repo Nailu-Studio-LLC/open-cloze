@@ -1,4 +1,5 @@
-//! HTTP API for open-cloze. Handlers are stubs that return `internal` for now.
+//! HTTP API for open-cloze. The attempts handler is a stub that returns
+//! `internal` for now.
 
 pub mod auth;
 pub mod config;
@@ -6,6 +7,8 @@ pub mod content;
 pub mod dto;
 pub mod error;
 mod guard;
+mod queue;
+mod settings;
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -17,6 +20,7 @@ use axum::extract::Request;
 use axum::http::{HeaderValue, Response, header};
 use axum::middleware::{self, Next};
 use axum::routing::any;
+use jiff::Timestamp;
 use open_cloze_core::scheduling::Scheduler;
 use sqlx::PgPool;
 use sqlx::migrate::Migrator;
@@ -27,10 +31,8 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use crate::config::Config;
-use crate::dto::{
-    AttemptRequest, AttemptResponse, Me, Queue, QueueParams, Settings, SettingsPatch, Summary,
-};
-use crate::error::{ApiError, ApiJson, ApiQuery, ErrorBody, ErrorCode};
+use crate::dto::{AttemptRequest, AttemptResponse};
+use crate::error::{ApiError, ApiJson, ErrorBody, ErrorCode};
 
 #[derive(OpenApi)]
 #[openapi(info(title = "open-cloze", license(name = "AGPL-3.0-only")))]
@@ -39,12 +41,12 @@ struct ApiDoc;
 /// The routes and their documentation, declared together so they cannot drift.
 fn api_router() -> OpenApiRouter<AppState> {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
-        .routes(routes!(me))
-        .routes(routes!(summary))
-        .routes(routes!(queue))
+        .routes(routes!(auth::me))
+        .routes(routes!(queue::summary))
+        .routes(routes!(queue::queue))
         .routes(routes!(attempts))
-        .routes(routes!(more_new))
-        .routes(routes!(get_settings, patch_settings))
+        .routes(routes!(queue::more_new))
+        .routes(routes!(settings::get_settings, settings::patch_settings))
         .routes(routes!(healthz))
 }
 
@@ -67,6 +69,9 @@ pub struct AppState {
     /// Lowercase English word forms, to tell a typo from another word.
     pub lexicon: Arc<HashSet<String>>,
     pub config: Arc<Config>,
+    /// The current time. Handlers use it in place of the system or database
+    /// clock, so that tests can set it.
+    pub clock: Arc<dyn Fn() -> Timestamp + Send + Sync>,
 }
 
 impl AppState {
@@ -76,6 +81,7 @@ impl AppState {
             scheduler: Arc::new(Scheduler::new()),
             lexicon: Arc::new(lexicon),
             config: Arc::new(config),
+            clock: Arc::new(Timestamp::now),
         }
     }
 }
@@ -149,40 +155,6 @@ async fn not_found() -> ApiError {
 
 const STUB: ApiError = ApiError(ErrorCode::Internal);
 
-#[utoipa::path(get, path = "/api/me", responses(
-    (status = 200, body = Me),
-    (status = 403, description = "`bad_host`", body = ErrorBody),
-    (status = 500, description = "`internal`", body = ErrorBody),
-))]
-async fn me() -> Result<axum::Json<Me>, ApiError> {
-    Err(STUB)
-}
-
-#[utoipa::path(get, path = "/api/practice/summary", responses(
-    (status = 200, body = Summary),
-    (status = 403, description = "`bad_host`", body = ErrorBody),
-    (status = 500, description = "`internal`", body = ErrorBody),
-))]
-async fn summary() -> Result<axum::Json<Summary>, ApiError> {
-    Err(STUB)
-}
-
-#[utoipa::path(get, path = "/api/practice/queue",
-    params(
-        ("exclude" = Option<String>, Query,
-         description = "Comma-separated word ids that the client already holds"),
-    ),
-    responses(
-        (status = 200, body = Queue),
-        (status = 400, description = "`invalid_request`", body = ErrorBody),
-        (status = 403, description = "`bad_host`", body = ErrorBody),
-        (status = 500, description = "`internal`", body = ErrorBody),
-    ),
-)]
-async fn queue(ApiQuery(_): ApiQuery<QueueParams>) -> Result<axum::Json<Queue>, ApiError> {
-    Err(STUB)
-}
-
 #[utoipa::path(post, path = "/api/practice/attempts",
     request_body = AttemptRequest,
     responses(
@@ -197,41 +169,6 @@ async fn queue(ApiQuery(_): ApiQuery<QueueParams>) -> Result<axum::Json<Queue>, 
 async fn attempts(
     ApiJson(_): ApiJson<AttemptRequest>,
 ) -> Result<axum::Json<AttemptResponse>, ApiError> {
-    Err(STUB)
-}
-
-/// Adds 10 new words to today.
-#[utoipa::path(post, path = "/api/practice/more-new", responses(
-    (status = 200, body = Summary),
-    (status = 403, description = "`bad_host` or `bad_origin`", body = ErrorBody),
-    (status = 500, description = "`internal`", body = ErrorBody),
-))]
-async fn more_new() -> Result<axum::Json<Summary>, ApiError> {
-    Err(STUB)
-}
-
-#[utoipa::path(get, path = "/api/settings", responses(
-    (status = 200, body = Settings),
-    (status = 403, description = "`bad_host`", body = ErrorBody),
-    (status = 500, description = "`internal`", body = ErrorBody),
-))]
-async fn get_settings() -> Result<axum::Json<Settings>, ApiError> {
-    Err(STUB)
-}
-
-#[utoipa::path(patch, path = "/api/settings",
-    request_body = SettingsPatch,
-    responses(
-        (status = 200, body = Settings),
-        (status = 400, description = "`invalid_request`", body = ErrorBody),
-        (status = 403, description = "`bad_host` or `bad_origin`", body = ErrorBody),
-        (status = 422, description = "`invalid_settings`", body = ErrorBody),
-        (status = 500, description = "`internal`", body = ErrorBody),
-    ),
-)]
-async fn patch_settings(
-    ApiJson(_): ApiJson<SettingsPatch>,
-) -> Result<axum::Json<Settings>, ApiError> {
     Err(STUB)
 }
 

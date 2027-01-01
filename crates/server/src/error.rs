@@ -61,6 +61,25 @@ impl IntoResponse for ApiError {
     }
 }
 
+/// A failure that is not the client's fault. It is logged, and the reply says
+/// only `internal`.
+fn internal(error: impl std::fmt::Display) -> ApiError {
+    tracing::error!(%error, "request failed");
+    ApiError(ErrorCode::Internal)
+}
+
+impl From<sqlx::Error> for ApiError {
+    fn from(error: sqlx::Error) -> Self {
+        internal(error)
+    }
+}
+
+impl From<jiff::Error> for ApiError {
+    fn from(error: jiff::Error) -> Self {
+        internal(error)
+    }
+}
+
 const INVALID_REQUEST: ApiError = ApiError(ErrorCode::InvalidRequest);
 
 /// A JSON body.

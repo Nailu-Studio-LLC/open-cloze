@@ -741,6 +741,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "jiff-sqlx"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f204bbe2fad5722e657f6d18cc199addfd2d7fd72f9c7318d5de03b5cbc1645"
+dependencies = [
+ "jiff",
+ "sqlx",
+]
+
+[[package]]
 name = "jiff-static"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -988,6 +998,8 @@ dependencies = [
  "anyhow",
  "axum",
  "dotenvy",
+ "jiff",
+ "jiff-sqlx",
  "open-cloze-core",
  "serde",
  "serde_json",
