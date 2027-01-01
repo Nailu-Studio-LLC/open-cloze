@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{TestApp, add_card, add_review, add_user, at, test_app};
+use common::{TestApp, add_card, add_review, add_user, add_words, at, test_app};
 use jiff::tz::TimeZone;
 use jiff_sqlx::ToSqlx;
 use open_cloze_core::grading::Rating;
@@ -13,6 +13,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 const NOW: &str = "2027-01-02T12:00:00Z";
+const EARLIER: &str = "2026-12-01T12:00:00Z";
 
 /// The app in Taipei, where it is 20:00 on 2 January.
 async fn taipei(pool: &PgPool) -> TestApp {
@@ -139,7 +140,7 @@ async fn correct_first_time(pool: PgPool) {
             },
             // Local midnight, 7 January.
             "due_at": "2027-01-06T16:00:00Z",
-            "repeat_after": null,
+            "repeat": null,
         })
     );
     assert_eq!(stored(&pool).await, (1, 1));
@@ -174,7 +175,7 @@ async fn correct_after_hint(pool: PgPool) {
     let reply = answer(&app, with(attempt(10, "subtle"), "hint_used", true)).await;
 
     assert_eq!(reply["outcome"], "correct");
-    assert_eq!(reply["repeat_after"], Value::Null);
+    assert_eq!(reply["repeat"], Value::Null);
     assert_eq!(ratings(&pool).await, [2]);
     assert!(reviews(&pool).await[0].hint_used);
 }
@@ -188,7 +189,7 @@ async fn giving_up(pool: PgPool) {
 
     assert_eq!(reply["outcome"], "wrong");
     assert_eq!(reply["answer"], "subtle");
-    assert_eq!(reply["repeat_after"], 5);
+    assert_eq!(reply["repeat"]["after"], 5);
     assert_eq!(reply["due_at"], NOW);
     assert_eq!(ratings(&pool).await, [1]);
 }
@@ -247,6 +248,129 @@ async fn a_sentence_without_audio_has_no_audio_url(pool: PgPool) {
     let reply = answer(&app, with(body, "sentence_id", "graph-1007")).await;
 
     assert_eq!(reply["audio_url"], Value::Null);
+}
+
+#[sqlx::test]
+async fn a_failed_word_comes_back_with_another_sentence(pool: PgPool) {
+    let app = taipei(&pool).await;
+    add_words(&pool, 25).await;
+    for n in 1..=25 {
+        let word = format!("extra-{n}");
+        add_card(&pool, LOCAL_USER_ID, &word, EARLIER, EARLIER).await;
+    }
+
+    let reply = answer(&app, attempt(10, "wrong")).await;
+
+    // More than 20 other cards are due first, so the queue does not have it.
+    let (_, queue) = app.get("/api/practice/queue").await;
+    let queue = queue["items"].as_array().unwrap();
+    assert_eq!(queue.len(), 20);
+    assert!(queue.iter().all(|item| item["word_id"] != "subtle"));
+    assert_eq!(
+        reply["repeat"],
+        json!({
+            "after": 5,
+            "item": {
+                "word_id": "subtle",
+                "sentence_id": "subtle-1002",
+                "before": "There is a ",
+                "after": " difference between the two words.",
+                "first_letter": "s",
+                "pos": "adj.",
+                "definition": "not obvious; hard to notice",
+                "is_new": false,
+            },
+        })
+    );
+
+    // Answering it is a normal review.
+    app.set_now(at("2027-01-02T12:05:00Z"));
+    let again = with(attempt(11, "wrong"), "sentence_id", "subtle-1002");
+    let reply = answer(&app, again).await;
+    assert_eq!(reply["repeat"]["item"]["sentence_id"], "subtle-1003");
+    assert_eq!(ratings(&pool).await, [1, 1]);
+}
+
+#[sqlx::test]
+async fn the_repeat_is_the_item_the_queue_would_give(pool: PgPool) {
+    let app = taipei(&pool).await;
+    // Of the other two sentences, the third was seen longest ago.
+    let day = |day: u8| format!("2026-12-0{day}T00:00:00Z");
+    for (sentence, when) in [
+        ("subtle-1001", day(1)),
+        ("subtle-1002", day(3)),
+        ("subtle-1003", day(2)),
+    ] {
+        add_review(&pool, LOCAL_USER_ID, "subtle", sentence, &when).await;
+    }
+    add_card(&pool, LOCAL_USER_ID, "subtle", EARLIER, NOW).await;
+
+    let reply = answer(&app, attempt(10, "wrong")).await;
+
+    let item = &reply["repeat"]["item"];
+    assert_eq!(item["sentence_id"], "subtle-1003");
+    let (_, queue) = app.get("/api/practice/queue").await;
+    assert_eq!(*item, queue["items"][0]);
+}
+
+#[sqlx::test]
+async fn a_failed_word_with_one_sentence_gets_it_again(pool: PgPool) {
+    let app = taipei(&pool).await;
+    let body = with(attempt(10, "wrong"), "word_id", "graph");
+
+    let reply = answer(&app, with(body, "sentence_id", "graph-1007")).await;
+
+    assert_eq!(reply["repeat"]["after"], 5);
+    assert_eq!(reply["repeat"]["item"]["sentence_id"], "graph-1007");
+}
+
+#[sqlx::test]
+async fn a_failed_word_that_cannot_be_shown_has_no_repeat(pool: PgPool) {
+    let app = taipei(&pool).await;
+    for (review, word, sentence, sql) in [
+        (
+            10,
+            "subtle",
+            "subtle-1001",
+            "UPDATE words SET retired_at = now() WHERE id = 'subtle'",
+        ),
+        (
+            11,
+            "obtain",
+            "obtain-1004",
+            "UPDATE sentences SET retired_at = now() WHERE word_id = 'obtain'",
+        ),
+        (
+            12,
+            "effect",
+            "effect-1006",
+            "DELETE FROM definitions WHERE word_id = 'effect'",
+        ),
+    ] {
+        sqlx::query(sql).execute(&pool).await.unwrap();
+        let body = with(attempt(review, "wrong"), "word_id", word);
+
+        let reply = answer(&app, with(body, "sentence_id", sentence)).await;
+
+        assert_eq!(reply["outcome"], "wrong", "{word}");
+        assert_eq!(reply["repeat"], Value::Null, "{word}");
+    }
+    assert_eq!(stored(&pool).await, (3, 3));
+}
+
+#[sqlx::test]
+async fn a_failed_review_sent_again_gets_the_same_repeat(pool: PgPool) {
+    let app = taipei(&pool).await;
+    let first = answer(&app, attempt(10, "wrong")).await;
+    assert_eq!(first["repeat"]["item"]["sentence_id"], "subtle-1002");
+    assert_eq!(answer(&app, attempt(10, "wrong")).await, first);
+
+    // Even after the repeat was answered, and the word is no longer due.
+    app.set_now(at("2027-01-02T12:05:00Z"));
+    let again = with(attempt(11, "subtle"), "sentence_id", "subtle-1002");
+    assert_eq!(answer(&app, again).await["outcome"], "correct");
+    assert_eq!(answer(&app, attempt(10, "wrong")).await, first);
+    assert_eq!(stored(&pool).await, (1, 2));
 }
 
 #[sqlx::test]

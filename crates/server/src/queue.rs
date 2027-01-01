@@ -36,6 +36,31 @@ macro_rules! shown_words {
     };
 }
 
+/// The items for the words in `picked`, each with the sentence that was seen
+/// least recently. `$seen` can limit which reviews `r` count as seen.
+macro_rules! items_from_picked {
+    ($seen:literal) => {
+        concat!(
+            " SELECT p.id AS word_id, s.id AS sentence_id, s.before, s.after,
+                 left(s.answer, 1) AS first_letter, p.pos, p.definition, p.is_new
+             FROM picked p
+             CROSS JOIN LATERAL (
+                 SELECT id, before, answer, after FROM sentences
+                 WHERE word_id = p.id AND retired_at IS NULL
+                 -- Never seen first, then the one seen longest ago.
+                 ORDER BY (
+                     SELECT max(r.reviewed_at) FROM reviews r
+                     WHERE r.user_id = $1 AND r.word_id = p.id
+                         AND r.sentence_id = sentences.id ",
+            $seen,
+            "
+                 ) NULLS FIRST, position, id
+                 LIMIT 1
+             ) s"
+        )
+    };
+}
+
 #[utoipa::path(get, path = "/api/practice/summary", responses(
     (status = 200, body = Summary),
     (status = 403, description = "`bad_host`", body = ErrorBody),
@@ -229,8 +254,62 @@ impl Counts {
     }
 }
 
-/// Due reviews, oldest first, then up to `new_limit` new words by rank. Each
-/// word comes with the sentence that was seen least recently.
+#[derive(FromRow)]
+struct ItemRow {
+    word_id: String,
+    sentence_id: String,
+    before: String,
+    after: String,
+    first_letter: String,
+    pos: String,
+    definition: String,
+    is_new: bool,
+}
+
+impl From<ItemRow> for PracticeItem {
+    fn from(row: ItemRow) -> Self {
+        Self {
+            word_id: row.word_id,
+            sentence_id: row.sentence_id,
+            before: row.before,
+            after: row.after,
+            first_letter: row.first_letter,
+            pos: row.pos,
+            definition: row.definition,
+            is_new: row.is_new,
+        }
+    }
+}
+
+/// The next item for a word that was reviewed at `reviewed_at`. Later reviews
+/// do not count, so a retried request gets the same sentence. `None` if the
+/// word can no longer be shown.
+pub(crate) async fn load_repeat(
+    db: &mut PgConnection,
+    user: Uuid,
+    word: &str,
+    reviewed_at: jiff_sqlx::Timestamp,
+) -> sqlx::Result<Option<PracticeItem>> {
+    let language: String = sqlx::query_scalar("SELECT language FROM settings WHERE user_id = $1")
+        .bind(user)
+        .fetch_one(&mut *db)
+        .await?;
+    let row: Option<ItemRow> = sqlx::query_as(concat!(
+        shown_words!(),
+        // A word that has been reviewed is not new.
+        ", picked AS (SELECT shown.*, false AS is_new FROM shown WHERE id = $3)",
+        items_from_picked!("AND r.reviewed_at <= $4"),
+    ))
+    .bind(user)
+    .bind(language)
+    .bind(word)
+    .bind(reviewed_at)
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(PracticeItem::from))
+}
+
+/// Due reviews, oldest first, then up to `new_limit` new words by rank.
 async fn load_items(
     db: &mut PgConnection,
     user: Uuid,
@@ -238,19 +317,7 @@ async fn load_items(
     exclude: &[&str],
     new_limit: i64,
 ) -> sqlx::Result<Vec<PracticeItem>> {
-    #[derive(FromRow)]
-    struct Row {
-        word_id: String,
-        sentence_id: String,
-        before: String,
-        after: String,
-        first_letter: String,
-        pos: String,
-        definition: String,
-        is_new: bool,
-    }
-
-    let rows: Vec<Row> = sqlx::query_as(concat!(
+    let rows: Vec<ItemRow> = sqlx::query_as(concat!(
         shown_words!(),
         ", picked AS (
              (SELECT shown.*, c.due_at, false AS is_new
@@ -266,21 +333,9 @@ async fn load_items(
               )
               ORDER BY shown.rank, shown.id
               LIMIT $5)
-         )
-         SELECT p.id AS word_id, s.id AS sentence_id, s.before, s.after,
-             left(s.answer, 1) AS first_letter, p.pos, p.definition, p.is_new
-         FROM picked p
-         CROSS JOIN LATERAL (
-             SELECT id, before, answer, after FROM sentences
-             WHERE word_id = p.id AND retired_at IS NULL
-             -- Never seen first, then the one seen longest ago.
-             ORDER BY (
-                 SELECT max(r.reviewed_at) FROM reviews r
-                 WHERE r.user_id = $1 AND r.word_id = p.id AND r.sentence_id = sentences.id
-             ) NULLS FIRST, position, id
-             LIMIT 1
-         ) s
-         ORDER BY p.is_new, p.due_at, p.rank, p.id
+         )",
+        items_from_picked!(""),
+        " ORDER BY p.is_new, p.due_at, p.rank, p.id
          LIMIT $6"
     ))
     .bind(user)
@@ -292,17 +347,5 @@ async fn load_items(
     .fetch_all(db)
     .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|row| PracticeItem {
-            word_id: row.word_id,
-            sentence_id: row.sentence_id,
-            before: row.before,
-            after: row.after,
-            first_letter: row.first_letter,
-            pos: row.pos,
-            definition: row.definition,
-            is_new: row.is_new,
-        })
-        .collect())
+    Ok(rows.into_iter().map(PracticeItem::from).collect())
 }

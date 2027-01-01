@@ -2,7 +2,7 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { api } from '../api/client.ts'
 import type { components } from '../api/schema.ts'
-import { cards } from './cards.ts'
+import { cards, type MockSentence } from './cards.ts'
 import { handlers, resetMocks } from './handlers.ts'
 
 type Attempt = components['schemas']['AttemptRequest']
@@ -20,12 +20,13 @@ const summary = async () => (await api.GET('/api/practice/summary')).data!
 
 const attempt = (wordId: string, fields: Partial<Attempt> = {}) => {
   const card = cards.find((c) => c.word_id === wordId)!
+  const [sentence] = card.sentences
   return api.POST('/api/practice/attempts', {
     body: {
       review_id: crypto.randomUUID(),
       word_id: card.word_id,
-      sentence_id: card.sentence_id,
-      answer: card.answer,
+      sentence_id: sentence.sentence_id,
+      answer: sentence.answer,
       gave_up: false,
       hint_used: false,
       second_try: false,
@@ -56,7 +57,7 @@ test('a typo gets one retry, then the word is failed', async () => {
   expect((await send(true)).data).toMatchObject({
     outcome: 'wrong',
     answer: 'subtle',
-    repeat_after: 5,
+    repeat: { after: 5 },
   })
 })
 
@@ -70,29 +71,36 @@ test('another form of the word gets one retry, then it is failed', async () => {
   expect(second.data).toMatchObject({
     outcome: 'wrong',
     answer: 'criteria',
-    repeat_after: 5,
+    repeat: { after: 5 },
   })
 })
 
 describe('the sample cards', () => {
-  const full = (c: (typeof cards)[number]) => c.before + c.answer + c.after
+  const sentences = cards.flatMap((c) => c.sentences)
+  const full = (s: MockSentence) => s.before + s.answer + s.after
 
   test('cover the layouts the screens must handle', () => {
     expect(cards).toHaveLength(12)
-    expect(cards.some((c) => c.before === '')).toBe(true)
-    expect(cards.some((c) => /^\W*$/.test(c.after))).toBe(true)
-    expect(cards.some((c) => full(c).split(/\s+/).length === 16)).toBe(true)
+    expect(sentences.some((s) => s.before === '')).toBe(true)
+    expect(sentences.some((s) => /^\W*$/.test(s.after))).toBe(true)
+    expect(sentences.some((s) => full(s).split(/\s+/).length === 16)).toBe(true)
     expect(cards.some((c) => c.definition.length > 100)).toBe(true)
-    expect(cards.some((c) => c.audio_url === null)).toBe(true)
-    expect(cards.some((c) => c.audio_url === '/audio/missing.mp3')).toBe(true)
+    expect(sentences.some((s) => s.audio_url === null)).toBe(true)
+    expect(sentences.some((s) => s.audio_url === '/audio/missing.mp3')).toBe(
+      true,
+    )
+    expect(cards.some((c) => c.sentences.length > 1)).toBe(true)
   })
 
   test('have unique ids and never give the answer away', () => {
     expect(new Set(cards.map((c) => c.word_id)).size).toBe(cards.length)
-    expect(new Set(cards.map((c) => c.sentence_id)).size).toBe(cards.length)
+    const ids = sentences.map((s) => s.sentence_id)
+    expect(new Set(ids).size).toBe(sentences.length)
     for (const card of cards) {
-      const shown = `${card.before} ${card.after} ${card.definition}`
-      expect(shown.toLowerCase()).not.toContain(card.answer.toLowerCase())
+      for (const sentence of card.sentences) {
+        const shown = `${sentence.before} ${sentence.after} ${card.definition}`
+        expect(shown.toLowerCase()).not.toContain(sentence.answer.toLowerCase())
+      }
     }
   })
 
@@ -118,7 +126,7 @@ test('a correct answer reveals the card and removes it', async () => {
   expect(data).toMatchObject({
     outcome: 'correct',
     answer: 'subtle',
-    repeat_after: null,
+    repeat: null,
   })
   expect((await queueItems()).map((c) => c.word_id)).not.toContain('subtle')
   const after = await summary()
@@ -129,8 +137,32 @@ test('a correct answer reveals the card and removes it', async () => {
 
 test('giving up fails the word, which stays due', async () => {
   const { data } = await attempt('subtle', { answer: null, gave_up: true })
-  expect(data).toMatchObject({ outcome: 'wrong', repeat_after: 5 })
+  expect(data).toMatchObject({ outcome: 'wrong', repeat: { after: 5 } })
   expect((await queueItems()).map((c) => c.word_id)).toContain('subtle')
+})
+
+test('a failed word comes back with another sentence', async () => {
+  const wrong = { answer: 'wrong' }
+  const { data: first } = await attempt('subtle', wrong)
+  const queued = (await queueItems()).find((c) => c.word_id === 'subtle')
+  expect(queued).toMatchObject({ sentence_id: 'subtle-mock-2', is_new: false })
+  expect(first).toMatchObject({ repeat: { after: 5, item: queued } })
+
+  // The one seen longest ago is next.
+  const { data: second } = await attempt('subtle', {
+    ...wrong,
+    sentence_id: 'subtle-mock-2',
+  })
+  expect(second).toMatchObject({
+    repeat: { item: { sentence_id: 'subtle-mock' } },
+  })
+})
+
+test('a failed word with one sentence gets it again', async () => {
+  const { data } = await attempt('obtain', { answer: 'wrong' })
+  expect(data).toMatchObject({
+    repeat: { after: 5, item: { sentence_id: 'obtain-mock', is_new: false } },
+  })
 })
 
 test('excluded words are left out', async () => {
@@ -203,10 +235,12 @@ describe('errors use the API codes', () => {
 })
 
 test('a retried request returns the same result', async () => {
-  const review_id = crypto.randomUUID()
-  const first = await attempt('subtle', { review_id })
-  const second = await attempt('subtle', { review_id })
-  expect(second.data).toEqual(first.data)
+  for (const answer of ['wrong', 'subtle']) {
+    const review_id = crypto.randomUUID()
+    const first = await attempt('subtle', { review_id, answer })
+    const second = await attempt('subtle', { review_id, answer })
+    expect(second.data).toEqual(first.data)
+  }
 })
 
 test('sample audio plays, except the clip that is meant to fail', async () => {

@@ -3,7 +3,7 @@
 import { HttpResponse } from 'msw'
 import { http } from 'msw/http'
 import type { components } from '../api/schema.ts'
-import { cards, type MockCard } from './cards.ts'
+import { cards, type MockCard, type MockSentence } from './cards.ts'
 
 type Schemas = components['schemas']
 
@@ -37,6 +37,8 @@ function initialState() {
       cards.map((c) => [c.word_id, c.review ? 'due' : 'new']),
     ),
     replies: new Map<string, Schemas['AttemptResponse']>(),
+    /** The sentence of each recorded review, oldest first. */
+    seen: [] as string[],
     settings: {
       new_per_day: 10,
       time_zone: 'UTC',
@@ -71,6 +73,24 @@ function summary(): Schemas['Summary'] {
   }
 }
 
+/** The card with the sentence seen least recently. */
+function item(card: MockCard): Schemas['PracticeItem'] {
+  const lastSeen = (s: MockSentence) => state.seen.lastIndexOf(s.sentence_id)
+  const sentence = card.sentences.reduce((best, s) =>
+    lastSeen(s) < lastSeen(best) ? s : best,
+  )
+  return {
+    word_id: card.word_id,
+    sentence_id: sentence.sentence_id,
+    before: sentence.before,
+    after: sentence.after,
+    first_letter: sentence.answer.charAt(0),
+    pos: card.pos,
+    definition: card.definition,
+    is_new: state.progress.get(card.word_id) === 'new',
+  }
+}
+
 function queue(exclude: string[]): Schemas['Queue'] {
   const wanted = (c: MockCard) => !exclude.includes(c.word_id)
   const unseen = withProgress('new')
@@ -82,16 +102,7 @@ function queue(exclude: string[]): Schemas['Queue'] {
 
   const items = [...withProgress('due').filter(wanted), ...fresh]
     .slice(0, 20)
-    .map((c) => ({
-      word_id: c.word_id,
-      sentence_id: c.sentence_id,
-      before: c.before,
-      after: c.after,
-      first_letter: c.answer.charAt(0),
-      pos: c.pos,
-      definition: c.definition,
-      is_new: state.progress.get(c.word_id) === 'new',
-    }))
+    .map(item)
   return { items }
 }
 
@@ -99,10 +110,9 @@ const normalise = (text: string) =>
   text.trim().toLowerCase().replace(/[’‘`]/g, "'")
 
 function attempt(body: Schemas['AttemptRequest']) {
-  const found = cards.find(
-    (c) => c.word_id === body.word_id && c.sentence_id === body.sentence_id,
-  )
-  if (!found) return fail('unknown_card')
+  const card = cards.find((c) => c.word_id === body.word_id)
+  const found = card?.sentences.find((s) => s.sentence_id === body.sentence_id)
+  if (!card || !found) return fail('unknown_card')
 
   const answer = normalise(body.answer ?? '')
   if (!body.gave_up && answer === '') return fail('empty_answer')
@@ -110,11 +120,11 @@ function attempt(body: Schemas['AttemptRequest']) {
   const earlier = state.replies.get(body.review_id)
   if (earlier) return HttpResponse.json(earlier)
 
-  const progress = state.progress.get(found.word_id)
+  const progress = state.progress.get(card.word_id)
   if (progress === 'done') return fail('card_not_due')
 
   const correct = !body.gave_up && answer === normalise(found.answer)
-  const near = NEAR_MISSES[found.word_id]
+  const near = NEAR_MISSES[card.word_id]
   if (!body.gave_up && !body.second_try && answer === near?.answer) {
     return HttpResponse.json<Schemas['AttemptResponse']>({
       outcome: 'near_miss',
@@ -123,7 +133,8 @@ function attempt(body: Schemas['AttemptRequest']) {
   }
 
   if (progress === 'new') state.introduced += 1
-  state.progress.set(found.word_id, correct ? 'done' : 'due')
+  state.progress.set(card.word_id, correct ? 'done' : 'due')
+  state.seen.push(found.sentence_id)
 
   // Rough stand-ins for the real schedule.
   const wait = !correct ? 0 : body.hint_used ? 14 * 60 * MINUTE : 5 * DAY
@@ -138,7 +149,7 @@ function attempt(body: Schemas['AttemptRequest']) {
       licence: 'CC BY 2.0 FR',
     },
     due_at: new Date(Date.now() + wait).toISOString(),
-    repeat_after: correct ? null : 5,
+    repeat: correct ? null : { after: 5, item: item(card) },
   }
   state.replies.set(body.review_id, reply)
   return HttpResponse.json(reply)

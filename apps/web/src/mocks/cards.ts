@@ -7,38 +7,53 @@
 //   wrong         a second near miss, anything else, or giving up
 //   failed audio  "diminish" card: answer it, right or wrong, then play
 //   no audio      "ambiguous" card: answer it, right or wrong
-export interface MockCard {
-  word_id: string
+//   new sentence  "subtle" card: fail it, and it comes back with its second sentence
+export interface MockSentence {
   sentence_id: string
   before: string
   answer: string
   after: string
+  /** A `/audio` path the mock serves, `missing.mp3` to fail, or `null`. */
+  audio_url: string | null
+}
+
+export interface MockCard {
+  word_id: string
   pos: string
   definition: string
   /** `true` if the card starts as a due review, not a new word. */
   review: boolean
-  /** A `/audio` path the mock serves, `missing.mp3` to fail, or `null`. */
-  audio_url: string | null
+  sentences: [MockSentence, ...MockSentence[]]
 }
+
+type Parts = [before: string, answer: string, after: string]
 
 function card(
   word_id: string,
   pos: string,
   definition: string,
-  [before, answer, after]: [string, string, string],
-  extra: Partial<Pick<MockCard, 'review' | 'audio_url'>> = {},
+  parts: Parts,
+  extra: {
+    review?: boolean
+    audio_url?: string | null
+    /** A second sentence. */
+    another?: Parts
+  } = {},
 ): MockCard {
+  const { review = false, audio_url = `/audio/${word_id}.mp3`, another } = extra
+  const sentence = (
+    sentence_id: string,
+    [before, answer, after]: Parts,
+  ): MockSentence => ({ sentence_id, before, answer, after, audio_url })
   return {
     word_id,
-    sentence_id: `${word_id}-mock`,
-    before,
-    answer,
-    after,
     pos,
     definition,
-    review: false,
-    audio_url: `/audio/${word_id}.mp3`,
-    ...extra,
+    review,
+    sentences: [
+      sentence(`${word_id}-mock`, parts),
+      ...(another ? [sentence(`${word_id}-mock-2`, another)] : []),
+    ],
   }
 }
 
@@ -48,7 +63,10 @@ export const cards: MockCard[] = [
     'adj.',
     'not obvious; hard to notice',
     ['Tom kept dropping ', 'subtle', ' hints about what he wanted.'],
-    { review: true },
+    {
+      review: true,
+      another: ['There is a ', 'subtle', ' difference between the two words.'],
+    },
   ),
   // Blank at the start.
   card('obtain', 'verb', 'to get something, often with some effort', [
