@@ -46,7 +46,7 @@ uv run pytest
 uv run pipeline fetch                # download the sources into content/raw/
 uv run pipeline candidates --top 50  # writes content/work/ and data/lexicon.txt
 uv run pipeline build                # writes content/data/ from content/review/
-uv run pipeline speak                # missing audio in content/audio/; needs VoiceStudio and ffmpeg
+uv run pipeline speak                # missing audio in content/audio/; needs VoiceStudio, its CLI and ffmpeg
 uv run pipeline validate             # checks content/data/, needs no downloads
 ```
 

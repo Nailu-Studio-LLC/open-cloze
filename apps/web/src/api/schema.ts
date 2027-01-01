@@ -186,7 +186,10 @@ export interface components {
         Queue: {
             items: components["schemas"]["PracticeItem"][];
         };
-        /** @description How a failed word comes back in the same session. */
+        /**
+         * @description How a failed word comes back in the same session. It is `null` when the
+         *     word did not fail, or failed but can no longer be shown.
+         */
         Repeat: {
             /**
              * Format: int32

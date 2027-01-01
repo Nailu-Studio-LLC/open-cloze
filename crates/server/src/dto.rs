@@ -93,12 +93,12 @@ pub struct Reveal {
     pub credit: Credit,
     /// RFC 3339, UTC.
     pub due_at: String,
-    /// `null` unless the word failed and can still be shown.
     #[schema(required = true)]
     pub repeat: Option<Repeat>,
 }
 
-/// How a failed word comes back in the same session.
+/// How a failed word comes back in the same session. It is `null` when the
+/// word did not fail, or failed but can no longer be shown.
 #[derive(Serialize, ToSchema)]
 pub struct Repeat {
     /// Show `item` after this many other cards.
