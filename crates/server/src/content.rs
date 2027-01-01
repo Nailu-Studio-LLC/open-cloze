@@ -56,7 +56,7 @@ struct Sentence {
 
 /// Makes the database match `words.jsonl` and `sentences.jsonl` in `dir`.
 /// Entries that are no longer there are retired, not deleted. Nothing changes
-/// if any line is wrong.
+/// if any line is wrong or a file is empty.
 pub async fn load_content(pool: &PgPool, dir: &Path) -> anyhow::Result<LoadReport> {
     let words: Vec<Word> = read_lines(&dir.join("words.jsonl"), |word: &Word| &word.id)?;
     let word_ids: Vec<&str> = words.iter().map(|word| word.id.as_str()).collect();
@@ -178,7 +178,8 @@ fn read(path: &Path) -> anyhow::Result<String> {
     fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))
 }
 
-/// Reads a JSON Lines file in which every `id` is different.
+/// Reads a JSON Lines file in which every `id` is different. An empty file is an
+/// error: loading it would retire everything.
 fn read_lines<T: DeserializeOwned>(path: &Path, id: fn(&T) -> &String) -> anyhow::Result<Vec<T>> {
     let mut entries = Vec::new();
     let mut seen = HashSet::new();
@@ -189,6 +190,9 @@ fn read_lines<T: DeserializeOwned>(path: &Path, id: fn(&T) -> &String) -> anyhow
             bail!("{}: duplicate id `{}`", place(), id(&entry));
         }
         entries.push(entry);
+    }
+    if entries.is_empty() {
+        bail!("{} is empty", path.display());
     }
     Ok(entries)
 }

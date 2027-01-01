@@ -46,7 +46,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(attempts::attempts))
         .routes(routes!(queue::more_new))
         .routes(routes!(settings::get_settings, settings::patch_settings))
-        .routes(routes!(healthz))
+        .routes(routes!(health))
 }
 
 pub fn openapi() -> utoipa::openapi::OpenApi {
@@ -153,8 +153,8 @@ async fn not_found() -> ApiError {
 }
 
 /// Says the server is up. Does not touch the database.
-#[utoipa::path(get, path = "/healthz", responses(
+#[utoipa::path(get, path = "/api/health", responses(
     (status = 200),
     (status = 403, description = "`bad_host`", body = ErrorBody),
 ))]
-async fn healthz() {}
+async fn health() {}

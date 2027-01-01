@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Says the server is up. Does not touch the database. */
+        get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -101,23 +118,6 @@ export interface paths {
         patch: operations["patch_settings"];
         trace?: never;
     };
-    "/healthz": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Says the server is up. Does not touch the database. */
-        get: operations["healthz"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -186,17 +186,23 @@ export interface components {
         Queue: {
             items: components["schemas"]["PracticeItem"][];
         };
+        /** @description How a failed word comes back in the same session. */
+        Repeat: {
+            /**
+             * Format: int32
+             * @description Show `item` after this many other cards.
+             */
+            after: number;
+            /** @description The word with another sentence, or the same one if it has no other. */
+            item: components["schemas"]["PracticeItem"];
+        };
         Reveal: {
             answer: string;
             audio_url: string | null;
             credit: components["schemas"]["Credit"];
             /** @description RFC 3339, UTC. */
             due_at: string;
-            /**
-             * Format: int32
-             * @description Show the word again after this many cards. `null` unless the word failed.
-             */
-            repeat_after: number | null;
+            repeat: components["schemas"]["Repeat"] | null;
             sentence: string;
         };
         Settings: {
@@ -227,6 +233,32 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `bad_host` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -542,32 +574,6 @@ export interface operations {
             };
             /** @description `internal` */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    healthz: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `bad_host` */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };

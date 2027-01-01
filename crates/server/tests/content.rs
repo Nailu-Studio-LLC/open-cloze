@@ -164,6 +164,14 @@ async fn a_bad_line_changes_nothing(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn an_empty_file_changes_nothing(pool: PgPool) {
+    for file in ["words.jsonl", "sentences.jsonl"] {
+        let error = rejected(&pool, "empty-file", file, |_| String::new()).await;
+        assert!(error.ends_with(&format!("{file} is empty")), "{error}");
+    }
+}
+
+#[sqlx::test]
 async fn a_sentence_without_its_word_is_an_error(pool: PgPool) {
     let error = rejected(&pool, "no-word", "sentences.jsonl", |text| {
         text.replace(r#""word_id":"obtain""#, r#""word_id":"nope""#)

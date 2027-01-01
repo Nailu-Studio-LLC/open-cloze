@@ -36,7 +36,7 @@ Then run the server from the repo root:
 ```sh
 cargo run -p open-cloze-server -- migrate        # create or update the tables
 cargo run -p open-cloze-server -- load-content   # load the words in content/data
-cargo run -p open-cloze-server -- serve          # http://127.0.0.1:8080/healthz
+cargo run -p open-cloze-server -- serve          # http://127.0.0.1:8080/api/health
 ```
 
 With the server running, start the web app in another terminal. It needs
@@ -52,8 +52,9 @@ There are 50 words so far. The settings are described in `.env.example`.
 ### Audio
 
 The audio files are not in the repo. Practice works without them. To make them, start
-VoiceStudio, which needs its MLX-Audio engine (Apple Silicon) and
-[ffmpeg](https://ffmpeg.org/), and run this with [uv](https://docs.astral.sh/uv/):
+VoiceStudio, which needs its MLX-Audio engine (Apple Silicon). With
+[ffmpeg](https://ffmpeg.org/) and the `voicestudio` command on your PATH, run this with
+[uv](https://docs.astral.sh/uv/):
 
 ```sh
 (cd content/pipeline && uv run pipeline speak)    # writes content/audio/

@@ -12,8 +12,9 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::dto::{AttemptRequest, AttemptResponse, Credit, NearMissReason, Reveal};
+use crate::dto::{AttemptRequest, AttemptResponse, Credit, NearMissReason, Repeat, Reveal};
 use crate::error::{ApiError, ApiJson, ErrorBody, ErrorCode, internal};
+use crate::queue::load_repeat;
 
 /// A failed word returns after this many other cards.
 const REPEAT_AFTER: u32 = 5;
@@ -58,7 +59,8 @@ pub(crate) async fn attempts(
         let sentence = Sentence::load(&mut tx, &review.word_id, &review.sentence_id)
             .await?
             .ok_or_else(|| internal("a review has no sentence"))?;
-        return Ok(Json(sentence.reveal(&review)));
+        let repeat = review.repeat(&mut tx, user).await?;
+        return Ok(Json(sentence.reveal(&review, repeat)));
     }
 
     // Read after the lock, so that times follow the order of the reviews. Cut
@@ -137,7 +139,7 @@ pub(crate) async fn attempts(
         "INSERT INTO reviews (user_id, id, word_id, sentence_id, rating, hint_used,
              reviewed_at, elapsed_days, due_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         RETURNING word_id, sentence_id, rating, due_at",
+         RETURNING word_id, sentence_id, rating, reviewed_at, due_at",
     )
     .bind(user)
     .bind(attempt.review_id)
@@ -150,9 +152,10 @@ pub(crate) async fn attempts(
     .bind(due.to_sqlx())
     .fetch_one(&mut *tx)
     .await?;
+    let repeat = review.repeat(&mut tx, user).await?;
     tx.commit().await?;
 
-    Ok(Json(sentence.reveal(&review)))
+    Ok(Json(sentence.reveal(&review, repeat)))
 }
 
 /// The number that `reviews.rating` holds.
@@ -198,8 +201,7 @@ impl Sentence {
     }
 
     /// The reply for a recorded review of this sentence.
-    fn reveal(self, review: &Stored) -> AttemptResponse {
-        let failed = review.rating == stored_rating(Rating::Again);
+    fn reveal(self, review: &Stored, repeat: Option<Repeat>) -> AttemptResponse {
         let url = match self.source.as_str() {
             "tatoeba" => format!("https://tatoeba.org/en/sentences/show/{}", self.source_id),
             _ => String::new(),
@@ -214,9 +216,9 @@ impl Sentence {
                 licence: self.licence,
             },
             due_at: review.due_at.to_jiff().to_string(),
-            repeat_after: failed.then_some(REPEAT_AFTER),
+            repeat,
         };
-        if failed {
+        if review.failed() {
             AttemptResponse::Wrong(reveal)
         } else {
             AttemptResponse::Correct(reveal)
@@ -230,19 +232,36 @@ struct Stored {
     word_id: String,
     sentence_id: String,
     rating: i16,
+    reviewed_at: jiff_sqlx::Timestamp,
     due_at: jiff_sqlx::Timestamp,
 }
 
 impl Stored {
     async fn load(db: &mut PgConnection, user: Uuid, id: Uuid) -> sqlx::Result<Option<Self>> {
         sqlx::query_as(
-            "SELECT word_id, sentence_id, rating, due_at
+            "SELECT word_id, sentence_id, rating, reviewed_at, due_at
              FROM reviews WHERE user_id = $1 AND id = $2",
         )
         .bind(user)
         .bind(id)
         .fetch_optional(db)
         .await
+    }
+
+    fn failed(&self) -> bool {
+        self.rating == stored_rating(Rating::Again)
+    }
+
+    /// How the word comes back, if it failed and can still be shown.
+    async fn repeat(&self, db: &mut PgConnection, user: Uuid) -> sqlx::Result<Option<Repeat>> {
+        if !self.failed() {
+            return Ok(None);
+        }
+        let item = load_repeat(db, user, &self.word_id, self.reviewed_at).await?;
+        Ok(item.map(|item| Repeat {
+            after: REPEAT_AFTER,
+            item,
+        }))
     }
 }
 

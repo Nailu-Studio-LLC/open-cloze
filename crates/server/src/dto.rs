@@ -93,9 +93,18 @@ pub struct Reveal {
     pub credit: Credit,
     /// RFC 3339, UTC.
     pub due_at: String,
-    /// Show the word again after this many cards. `null` unless the word failed.
+    /// `null` unless the word failed and can still be shown.
     #[schema(required = true)]
-    pub repeat_after: Option<u32>,
+    pub repeat: Option<Repeat>,
+}
+
+/// How a failed word comes back in the same session.
+#[derive(Serialize, ToSchema)]
+pub struct Repeat {
+    /// Show `item` after this many other cards.
+    pub after: u32,
+    /// The word with another sentence, or the same one if it has no other.
+    pub item: PracticeItem,
 }
 
 #[derive(Serialize, ToSchema)]

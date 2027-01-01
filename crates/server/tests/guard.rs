@@ -40,7 +40,7 @@ fn refused(code: &str) -> (u16, String) {
 #[tokio::test]
 async fn only_allowed_hosts_are_served() {
     for host in ["localhost", "localhost:5173", "127.0.0.1:8080", "LocalHost"] {
-        let reply = send("GET", "/healthz", &[("host", host)]).await;
+        let reply = send("GET", "/api/health", &[("host", host)]).await;
         assert_eq!(reply.0, 200, "{host}");
     }
     for host in [
@@ -51,10 +51,10 @@ async fn only_allowed_hosts_are_served() {
         "localhost/evil",
         "",
     ] {
-        let reply = send("GET", "/healthz", &[("host", host)]).await;
+        let reply = send("GET", "/api/health", &[("host", host)]).await;
         assert_eq!(reply, refused("bad_host"), "{host}");
     }
-    assert_eq!(send("GET", "/healthz", &[]).await, refused("bad_host"));
+    assert_eq!(send("GET", "/api/health", &[]).await, refused("bad_host"));
 }
 
 #[tokio::test]
@@ -73,7 +73,7 @@ async fn allowed_hosts_can_be_changed() {
         ("[::1]:8080", 200),
         ("localhost", 403),
     ] {
-        let response = send_to(&vars, "GET", "/healthz", &[("host", host)]).await;
+        let response = send_to(&vars, "GET", "/api/health", &[("host", host)]).await;
         assert_eq!(response.status().as_u16(), status, "{host}");
     }
 }
@@ -110,7 +110,7 @@ async fn a_change_needs_our_own_origin() {
 #[tokio::test]
 async fn reading_needs_no_origin() {
     for method in ["GET", "HEAD"] {
-        let reply = send(method, "/healthz", &[("host", "localhost")]).await;
+        let reply = send(method, "/api/health", &[("host", "localhost")]).await;
         assert_eq!(reply.0, 200, "{method}");
     }
 }

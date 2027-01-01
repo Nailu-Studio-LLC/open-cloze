@@ -118,9 +118,24 @@ def test_an_answer_may_have_a_capital_and_a_curly_apostrophe(check):
 
 @pytest.mark.parametrize(("count", "errors"), [(0, 1), (1, 0), (3, 0), (4, 1)])
 def test_a_word_has_one_to_three_sentences(check, count, errors):
-    found, _ = check([word()], [sentence(n + 1) for n in range(count)])
+    other = sentence(id="get-1", word_id="get")
+    words = [word(), word(id="get")]
+    found, _ = check(words, [other, *(sentence(n + 1) for n in range(count))])
     expected = f"obtain: has {count} sentences, but needs 1 to 3"
     assert found == [expected] * errors
+
+
+@pytest.mark.parametrize(
+    ("words", "sentences", "files"),
+    [
+        ([], [sentence()], ["words"]),
+        ([word()], [], ["sentences"]),
+        ([], [], ["words", "sentences"]),
+    ],
+)
+def test_empty_files(check, words, sentences, files):
+    errors, _ = check(words, sentences)
+    assert errors == [f"{name}.jsonl is empty" for name in files]
 
 
 def test_duplicate_ids(check):

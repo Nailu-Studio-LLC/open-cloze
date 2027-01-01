@@ -129,12 +129,14 @@ SENTENCE = {
 
 
 def _read(path: Path, fields: dict) -> tuple[list[dict], list[str]]:
-    """Reads a JSON Lines file as the server does: no blank lines and no repeated id."""
+    """Reads a JSON Lines file as the server does: not empty, no blank lines and no repeated id."""
     entries, errors, seen = [], [], set()
     # Not splitlines(), which also splits at characters that JSON allows in a text.
     lines = path.read_text(encoding="utf-8").split("\n")
     if lines[-1] == "":
         lines.pop()
+    if not lines:
+        errors.append(f"{path.name} is empty")
     for number, line in enumerate(lines, start=1):
         place = f"{path.name} line {number}"
         try:
