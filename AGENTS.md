@@ -7,8 +7,8 @@ open-cloze is free, open-source fill-in-the-blank English vocabulary practice.
 ## Layout
 
 - `crates/core/`: pure logic, no HTTP or database (grading and scheduling are planned)
-- `crates/server/` (planned): HTTP API and Postgres
-- `apps/web/` (planned): web app
+- `crates/server/`: HTTP API. The contract is written; handlers are stubs, Postgres is planned
+- `apps/web/`: web app, with a mock API in `src/mocks/`
 - `content/` (planned): content pipeline, word and sentence data, licences
 - `compose.dev.yaml`: Postgres for development and tests
 
@@ -19,7 +19,24 @@ docker compose -f compose.dev.yaml up -d --wait   # start Postgres
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+
+npm --prefix apps/web ci
+VITE_MOCK=1 npm --prefix apps/web run dev   # web app on the mock API
+npm --prefix apps/web run api:types         # after any API type or route change
+npm --prefix apps/web run lint
+npm --prefix apps/web run typecheck
+npm --prefix apps/web test
+npm --prefix apps/web run build
 ```
+
+## API and web rules
+
+- `crates/server/src/dto.rs` and `error.rs` are the contract. Never edit
+  `apps/web/src/api/schema.ts` by hand: regenerate it and commit it.
+- Document every status a handler can return, so the client's `error` is typed.
+- Read input with `ApiJson` and `ApiQuery` from `error.rs`, not axum's extractors.
+- All UI text lives in `apps/web/src/i18n/en.json`.
+- Change the mocks when the API behaviour changes.
 
 ## Workflow
 
