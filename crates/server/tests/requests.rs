@@ -1,5 +1,7 @@
 //! Requests the server cannot read or route still get the API's error shape.
 
+mod common;
+
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, header};
 use tower::ServiceExt;
@@ -9,11 +11,15 @@ const ATTEMPT: &str = r#"{"review_id":"00000000-0000-0000-0000-000000000000",
     "gave_up":false,"hint_used":false,"second_try":false}"#;
 
 async fn send(method: &str, uri: &str, content_type: Option<&str>, body: &str) -> (u16, String) {
-    let mut request = Request::builder().method(method).uri(uri);
+    let mut request = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header(header::HOST, "localhost")
+        .header(header::ORIGIN, "http://localhost");
     if let Some(value) = content_type {
         request = request.header(header::CONTENT_TYPE, value);
     }
-    let response = open_cloze_server::router()
+    let response = open_cloze_server::app(common::offline_state(&[]))
         .oneshot(request.body(Body::from(body.to_owned())).unwrap())
         .await
         .unwrap();
