@@ -13,6 +13,7 @@ target/
 node_modules/
 dist/
 .venv/
+__pycache__/
 
 # Content downloads and generated files
 content/raw/

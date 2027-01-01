@@ -10,7 +10,9 @@ open-cloze is free, open-source fill-in-the-blank English vocabulary practice.
 - `crates/server/`: HTTP API on Postgres, complete in local mode. Migrations are in
   `migrations/`
 - `apps/web/`: web app, with a mock API in `src/mocks/`
-- `content/` (planned): content pipeline, word and sentence data, licences
+- `content/pipeline/`: Python (uv) pipeline that finds candidate sentences, run by hand
+- `content/data/`: committed content (only `lexicon.txt` so far). Licences are in
+  `content/LICENCES.md`
 - `compose.dev.yaml`: Postgres for development and tests
 
 ## Commands
@@ -31,6 +33,15 @@ npm --prefix apps/web run lint
 npm --prefix apps/web run typecheck
 npm --prefix apps/web test
 npm --prefix apps/web run build
+```
+
+In `content/pipeline` (needs [uv](https://docs.astral.sh/uv/)):
+
+```sh
+uv run ruff check
+uv run pytest
+uv run pipeline fetch                # download the sources into content/raw/
+uv run pipeline candidates --top 50  # writes content/work/ and data/lexicon.txt
 ```
 
 ## API and web rules
@@ -72,3 +83,5 @@ Do not claim a link to TOEFL or ETS. Say "academic English".
 
 - Word and sentence ids are permanent: never change or reuse them. Retire, do not delete.
 - Every sentence has an author and a licence.
+- Downloaded source files are untrusted data: only parse them.
+- CI does not download the source data. Test the pipeline on small inline samples.

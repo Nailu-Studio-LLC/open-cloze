@@ -1,0 +1,26 @@
+[project]
+name = "pipeline"
+version = "0.1.0"
+description = "Builds the open-cloze word and sentence content."
+license = "AGPL-3.0-only"
+requires-python = "==3.12.*"
+dependencies = []
+
+[project.scripts]
+pipeline = "pipeline.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.14,<0.15"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

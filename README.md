@@ -47,8 +47,20 @@ answers requests for the host names in `ALLOWED_HOSTS`.
 
 The database password in `compose.dev.yaml` is for local development only.
 
+## Content pipeline
+
+The pipeline in `content/pipeline` picks example sentences for the words. So far it
+finds candidates for a person to review. You need [uv](https://docs.astral.sh/uv/).
+
+```sh
+cd content/pipeline
+uv run pipeline fetch                # download the word lists and sentences
+uv run pipeline candidates --top 50  # leave out --top for all words
+```
+
+The candidates are written to `content/work/candidates.jsonl`.
+
 ## Licence
 
 The code is licensed under [AGPL-3.0](LICENSE). Word, sentence and audio content
-has its own licences, which will be listed in
-[content/LICENCES.md](content/LICENCES.md) when the content is added.
+has its own licences, listed in [content/LICENCES.md](content/LICENCES.md).
