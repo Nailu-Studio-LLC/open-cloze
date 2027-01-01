@@ -10,8 +10,9 @@ The code is licensed under [AGPL-3.0](../LICENSE). The content has its own licen
 Both are by Browne, C., Culligan, B. and Phillips, J., under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The words, forms and
 definitions in `data/` come from these lists and are shared under the same licence.
-A definition that we changed is marked `modified`. `data/lexicon.txt` holds the
-forms from both lists, lowercased and sorted.
+A definition that we changed is marked `modified`. Parts of speech that we corrected are
+in `review/pilot.jsonl`. `data/lexicon.txt` holds the forms from both lists, lowercased
+and sorted.
 
 ## Sentences
 

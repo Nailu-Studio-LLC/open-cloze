@@ -125,3 +125,10 @@ def test_then_lowest_id_as_a_number():
 def test_at_most_ten_a_word():
     found = find(*["We will obtain a map."] * 12)
     assert [c.source_id for c in found] == [str(i) for i in range(1, 11)]
+
+
+@pytest.mark.parametrize(("per_word", "count"), [(2, 2), (None, 12)])
+def test_the_number_of_candidates_can_be_changed(per_word, count):
+    sentences = [(str(i), sentence_of(9), "ann") for i in range(12)]
+    found = find_candidates([OBTAIN], sentences, set(), COMMON, per_word=per_word)
+    assert len(found["obtain"]) == count

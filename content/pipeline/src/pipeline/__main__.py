@@ -3,19 +3,23 @@
 import argparse
 import bz2
 import json
+import sys
 import tarfile
 from collections.abc import Iterator
 from dataclasses import asdict
 from pathlib import Path
 
 from pipeline import fetch
-from pipeline.candidates import find_candidates
-from pipeline.words import parse_forms, parse_words
+from pipeline.build import build, changed_text_warnings
+from pipeline.candidates import PER_WORD, find_candidates
+from pipeline.validate import validate
+from pipeline.words import Word, parse_forms, parse_words
 
 CONTENT = Path(__file__).resolve().parents[3]
 RAW = CONTENT / "raw"
 WORK = CONTENT / "work"
 DATA = CONTENT / "data"
+REVIEW = CONTENT / "review" / "pilot.jsonl"
 
 
 def main() -> None:
@@ -24,15 +28,32 @@ def main() -> None:
     commands.add_parser("fetch", help="download the sources into content/raw")
     candidates = commands.add_parser("candidates", help="find sentences for each word")
     candidates.add_argument("--top", type=_positive, metavar="N", help="only the first N words")
+    candidates.add_argument(
+        "--per-word",
+        type=_positive,
+        metavar="N",
+        default=PER_WORD,
+        help=f"the most sentences for a word (default {PER_WORD})",
+    )
+    commands.add_parser("build", help="write content/data from the reviewed sentences")
+    validation = commands.add_parser("validate", help="check content/data")
+    validation.add_argument(
+        "--audio-dir", type=Path, metavar="DIR", help="also check that every sentence has audio"
+    )
     arguments = parser.parse_args()
 
     if arguments.command == "fetch":
         fetch.fetch(RAW)
+    elif arguments.command == "validate":
+        sys.exit(_validate(arguments.audio_dir))
     else:
         missing = [name for name in fetch.SOURCES if not (RAW / name).exists()]
         if missing:
             parser.error(f"missing {', '.join(missing)}: run `pipeline fetch` first")
-        _write_candidates(arguments.top)
+        if arguments.command == "candidates":
+            _write_candidates(arguments.top, arguments.per_word)
+        else:
+            _build()
 
 
 def _positive(text: str) -> int:
@@ -42,23 +63,31 @@ def _positive(text: str) -> int:
     return number
 
 
-def _write_candidates(top: int | None) -> None:
-    nawl_forms = _read(fetch.NAWL_FORMS, "cp1252")
-    words = parse_words(
-        _read(fetch.DEFINITIONS, "utf-8-sig"), _read(fetch.STATS, "utf-8-sig"), nawl_forms
-    )[:top]
+def _read_words() -> list[Word]:
+    return parse_words(
+        _read(fetch.DEFINITIONS, "utf-8-sig"),
+        _read(fetch.STATS, "utf-8-sig"),
+        _read(fetch.NAWL_FORMS, "cp1252"),
+    )
 
-    ngsl_forms = _read(fetch.NGSL_FORMS, "cp1252")
-    lexicon = {
+
+def _read_lexicon() -> set[str]:
+    """Every form in both word lists."""
+    return {
         form
-        for text in (ngsl_forms, nawl_forms)
-        for forms in parse_forms(text).values()
+        for name in (fetch.NGSL_FORMS, fetch.NAWL_FORMS)
+        for forms in parse_forms(_read(name, "cp1252")).values()
         for form in forms
     }
+
+
+def _write_candidates(top: int | None, per_word: int) -> None:
+    words = _read_words()[:top]
+    lexicon = _read_lexicon()
     DATA.mkdir(parents=True, exist_ok=True)
     _write(DATA / "lexicon.txt", sorted(lexicon))
 
-    found = find_candidates(words, _sentences(), _native_authors(), lexicon)
+    found = find_candidates(words, _sentences(), _native_authors(), lexicon, per_word)
 
     lines = [
         json.dumps(
@@ -78,6 +107,46 @@ def _write_candidates(top: int | None) -> None:
 
     enough = sum(len(found[word.id]) >= 3 for word in words)
     print(f"{len(words)} words, {enough} with 3+ candidates")
+
+
+def _build() -> None:
+    words = _read_words()
+    reviews = _read_lines(REVIEW)
+    reviewed = {review["word_id"] for review in reviews}
+    # Any sentence that passes the rules may be chosen, whatever its place in the ranking.
+    candidates = find_candidates(
+        [word for word in words if word.id in reviewed],
+        _sentences(),
+        _native_authors(),
+        _read_lexicon(),
+        per_word=None,
+    )
+    path = DATA / "sentences.jsonl"
+    previous = _read_lines(path) if path.exists() else []
+    built_words, built_sentences = build(words, reviews, candidates, previous)
+    for name, entries in (("words.jsonl", built_words), ("sentences.jsonl", built_sentences)):
+        _write(DATA / name, [json.dumps(entry, ensure_ascii=False) for entry in entries])
+    for warning in changed_text_warnings(previous, built_sentences):
+        print(f"warning: {warning}")
+    print(f"{len(built_words)} words, {len(built_sentences)} sentences")
+
+
+def _validate(audio_dir: Path | None) -> int:
+    """Prints what is wrong and returns the exit code."""
+    errors, warnings = validate(DATA, audio_dir)
+    for warning in warnings:
+        print(f"warning: {warning}")
+    for error in errors:
+        print(f"error: {error}")
+    if errors:
+        return 1
+    print("OK")
+    return 0
+
+
+def _read_lines(path: Path) -> list[dict]:
+    text = path.read_text(encoding="utf-8")
+    return [json.loads(line) for line in text.split("\n") if line]
 
 
 def _read(name: str, encoding: str) -> str:

@@ -54,9 +54,14 @@ pub struct TestApp {
 
 /// A server with the local user and the fixture content, at the time `now`.
 pub async fn test_app(pool: PgPool, now: Timestamp) -> TestApp {
-    ensure_local_user(&pool).await.unwrap();
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/content");
-    load_content(&pool, &fixtures).await.unwrap();
+    test_app_with(pool, now, &fixtures).await
+}
+
+/// A server with the local user and the content in `dir`, at the time `now`.
+pub async fn test_app_with(pool: PgPool, now: Timestamp, dir: &Path) -> TestApp {
+    ensure_local_user(&pool).await.unwrap();
+    load_content(&pool, dir).await.unwrap();
 
     let now = Arc::new(Mutex::new(now));
     let clock = now.clone();

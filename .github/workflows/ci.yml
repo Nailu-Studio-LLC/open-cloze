@@ -53,7 +53,7 @@ jobs:
       - run: npm --prefix apps/web test
       - run: npm --prefix apps/web run build
 
-  # The pipeline's own tests. CI does not download the source data.
+  # The pipeline's own tests, and the committed content. CI does not download the source data.
   content:
     runs-on: ubuntu-latest
     defaults:
@@ -66,6 +66,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv run --locked ruff check
       - run: uv run --locked pytest
+      - run: uv run --locked pipeline validate
 
   # Fails if the committed TypeScript types do not match the Rust API.
   contract:
