@@ -1,0 +1,21 @@
+{
+  "home": {
+    "loading": "Loading…",
+    "reviews_due": "Reviews due: {{count}}",
+    "new_left": "New words left today: {{count}}"
+  },
+  "near_miss": {
+    "other_form": "Right word, different form",
+    "typo": "Almost. Check the spelling"
+  },
+  "errors": {
+    "empty_answer": "Type an answer first.",
+    "bad_origin": "This request came from another site, so it was blocked.",
+    "bad_host": "This address is not allowed to reach the server.",
+    "not_found": "That was not found.",
+    "card_not_due": "This word is not due. You may have answered it in another tab.",
+    "unknown_card": "This card is no longer available.",
+    "invalid_settings": "Those settings are not valid.",
+    "internal": "Something went wrong. Please try again."
+  }
+}
