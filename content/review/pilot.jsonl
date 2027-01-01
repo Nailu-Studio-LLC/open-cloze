@@ -1,50 +1,50 @@
 {"word_id": "repertoire", "source_ids": ["3661196", "5134251"], "definition": "all the songs, plays or skills that a person can perform"}
 {"word_id": "obtain", "source_ids": ["6974488", "12499439"], "definition": "to get something, usually by asking or working for it"}
-{"word_id": "distribution", "source_ids": ["3651156", "10726073"], "definition": "the way things are shared out, supplied or spread over an area"}
-{"word_id": "parameter", "source_ids": ["2349858", "11752378"], "definition": "a factor or limit that controls how something works"}
-{"word_id": "aspect", "source_ids": ["59874", "1601"], "definition": null}
+{"word_id": "distribution", "source_ids": ["3651156", "10726073"], "definition": "the act of sharing or supplying things; the way things are spread out"}
+{"word_id": "parameter", "source_ids": ["2349858", "11752378"], "definition": "a variable, setting or limit that controls how something works"}
+{"word_id": "aspect", "source_ids": ["59874", "1601"], "definition": "one part, side or feature of something"}
 {"word_id": "dynamic", "source_ids": ["1160142"], "definition": "always active or changing"}
 {"word_id": "impact", "source_ids": ["34931", "8800734", "11591944"], "definition": "the force of one thing hitting another; a strong effect"}
 {"word_id": "domain", "source_ids": ["2100051", "9775903"], "definition": null}
-{"word_id": "publish", "source_ids": ["12308109", "322480"], "definition": null}
-{"word_id": "denote", "source_ids": ["9962268", "483703"], "definition": null}
-{"word_id": "authority", "source_ids": ["3142846", "6074439", "10090374"], "definition": "the power to make decisions or give orders; the people who have it"}
+{"word_id": "publish", "source_ids": ["12308109", "322480"], "definition": "to prepare a book, magazine or article and make it available to readers"}
+{"word_id": "denote", "source_ids": ["9962268", "483703"], "definition": "to represent something, as a name or symbol does"}
+{"word_id": "authority", "source_ids": ["3142846", "10090374"], "definition": "the power to make decisions or give orders; the people who have it"}
 {"word_id": "semantic", "source_ids": ["13361070"], "definition": "relating to the meanings of words"}
 {"word_id": "par", "source_ids": ["16868", "10280276"], "definition": "the usual or expected standard; an equal level"}
 {"word_id": "ion", "source_ids": ["10255379", "1468095"], "definition": null}
 {"word_id": "matrix", "source_ids": ["6909150", "10627847"], "definition": "in math, an arrangement of numbers in rows and columns"}
 {"word_id": "linear", "source_ids": ["12777678", "3581038"], "definition": "relating to a straight line; moving in order from one step to the next"}
-{"word_id": "cognitive", "source_ids": ["6150513", "11886336"], "definition": "relating to thinking, learning and remembering"}
-{"word_id": "graph", "source_ids": ["9675540", "12401786"], "definition": null}
+{"word_id": "cognitive", "source_ids": ["6150513", "11886336"], "definition": "relating to mental processes such as thinking, learning and remembering"}
+{"word_id": "graph", "source_ids": ["9675540", "12401786"], "definition": "a chart that uses lines or shapes to show numbers"}
 {"word_id": "correlation", "source_ids": ["1477318"], "definition": null}
 {"word_id": "linguistic", "source_ids": ["6000164", "12766923"], "definition": "relating to language"}
 {"word_id": "acid", "source_ids": ["257709", "4922024", "8108717"], "definition": "a chemical, often sour, that can react with metals"}
 {"word_id": "induce", "source_ids": ["285054", "324671"], "definition": null}
 {"word_id": "velocity", "source_ids": ["2028122", "10241512"], "definition": null}
 {"word_id": "interval", "source_ids": ["35327", "16550"], "definition": null}
-{"word_id": "discourse", "source_ids": ["11443147", "9012573"], "definition": "serious or formal talk about a subject"}
+{"word_id": "discourse", "source_ids": ["11443147", "9012573"], "definition": "serious speech, writing or discussion about a subject"}
 {"word_id": "finite", "source_ids": ["5830780", "3557322"], "definition": null}
 {"word_id": "stimulus", "source_ids": ["240380", "12849399"], "definition": "something that makes a living thing react", "pos": "noun"}
-{"word_id": "vector", "source_ids": ["5325780"], "definition": null}
-{"word_id": "electron", "source_ids": ["1493810", "5008812", "3958360"], "definition": null}
+{"word_id": "vector", "source_ids": ["5325780"], "definition": "a quantity that has both size and direction"}
+{"word_id": "electron", "source_ids": ["1493810", "5008812", "3958360"], "definition": "a tiny, negatively charged particle found in atoms"}
 {"word_id": "receptor", "source_ids": ["12328629", "8575728"], "definition": "a nerve ending or cell that detects things such as light or heat"}
 {"word_id": "theorem", "source_ids": ["10532136", "4128215"], "definition": null}
 {"word_id": "algorithm", "source_ids": ["10593169", "120068"], "definition": "a set of steps for solving a problem, often used by computers"}
-{"word_id": "fluid", "source_ids": ["9964894", "9955739", "8160371"], "definition": null, "pos": "noun"}
+{"word_id": "fluid", "source_ids": ["9964894", "9955739", "8160371"], "definition": "a liquid, or anything else that flows easily", "pos": "noun"}
 {"word_id": "developmental", "source_ids": ["4283724", "11370172"], "definition": "relating to how people or things grow and change"}
-{"word_id": "bound", "source_ids": ["8982082", "6874152"], "definition": "certain or very likely to do something", "pos": "adj."}
-{"word_id": "molecular", "source_ids": ["6693650", "11746623"], "definition": "relating to the tiny groups of atoms that make up matter"}
-{"word_id": "transformation", "source_ids": ["10191361", "2514673"], "definition": null}
+{"word_id": "bound", "source_ids": ["8982082", "6874152"], "definition": "certain, sure or very likely to do something", "pos": "adj."}
+{"word_id": "molecular", "source_ids": ["11746623"], "definition": "relating to the tiny groups of atoms that make up matter"}
+{"word_id": "transformation", "source_ids": ["10191361"], "definition": null}
 {"word_id": "spatial", "source_ids": ["12695385", "6023765"], "definition": "relating to space and the position of things in it"}
-{"word_id": "coefficient", "source_ids": ["10623838"], "definition": null, "pos": "noun"}
+{"word_id": "coefficient", "source_ids": ["10623838"], "definition": "a number multiplied by a variable in an algebraic expression", "pos": "noun"}
 {"word_id": "translation", "source_ids": ["10919746", "3687633", "12386782"], "definition": "the process or result of putting words into another language"}
 {"word_id": "membrane", "source_ids": ["10795378", "2143087"], "definition": "a thin layer that covers, lines or separates things"}
-{"word_id": "neuron", "source_ids": ["13918537", "13056689"], "definition": null}
+{"word_id": "neuron", "source_ids": ["13918537"], "definition": "a nerve cell; the basic building block of the nervous system"}
 {"word_id": "simulation", "source_ids": ["6588040", "3723793"], "definition": "a model that copies how something real works, for study or practice"}
-{"word_id": "lexical", "source_ids": ["5217805", "5933864"], "definition": null}
-{"word_id": "regime", "source_ids": ["6934477", "12898148"], "definition": "a government in power; also, a strict plan, such as for eating"}
-{"word_id": "variance", "source_ids": ["6865779", "588410"], "definition": "in statistics, a measure of how far values spread from the average"}
-{"word_id": "molecule", "source_ids": ["5325865", "9257423"], "definition": null}
+{"word_id": "lexical", "source_ids": ["5217805", "5933864"], "definition": "relating to the words or vocabulary of a language"}
+{"word_id": "regime", "source_ids": ["12898148"], "definition": "a government, especially a strict or undemocratic one"}
+{"word_id": "variance", "source_ids": ["6865779"], "definition": "in statistics, the average of the squared distances from the mean"}
+{"word_id": "molecule", "source_ids": ["5325865", "9257423"], "definition": "the smallest unit of a substance, made of atoms joined together"}
 {"word_id": "marker", "source_ids": ["12016158", "12363727", "11888850"], "definition": "a thick pen; also, something that shows a place or level"}
 {"word_id": "empirical", "source_ids": ["2463488", "2403686"], "definition": null}
 {"word_id": "robot", "source_ids": ["1346615", "11477041"], "definition": "a machine that can move and do tasks by itself"}

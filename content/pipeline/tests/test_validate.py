@@ -24,7 +24,7 @@ def sentence(number=1, **changes):
         "position": number,
         "before": "We ",
         "answer": "obtained",
-        "after": " a map.",
+        "after": " a new map.",
         "source": "tatoeba",
         "source_id": str(number),
         "author": "ann",
@@ -87,11 +87,24 @@ def test_word_rules(check, changes, message):
         ({"after": " an OBTAINED map."}, "the sentence gives the answer away"),
         ({"after": " the well-obtained map."}, "the sentence gives the answer away"),
         ({"word_id": "subtle"}, "unknown word `subtle`"),
+        ({"after": " a map."}, "has 4 words, but needs 5 to 16"),
+        ({"after": " a" * 15}, "has 17 words, but needs 5 to 16"),
+        ({"position": 1}, "position 1 is used twice"),
     ],
 )
 def test_sentence_rules(check, changes, message):
     errors, _ = check([word()], [sentence(1), sentence(2, **changes)])
     assert errors == [f"obtain-2: {message}"]
+
+
+@pytest.mark.parametrize("length", [5, 16])
+def test_length_limits(check, length):
+    assert check([word()], [sentence(after=" a" * (length - 2))]) == ([], [])
+
+
+def test_two_words_may_use_the_same_position(check):
+    words = [word(), word(id="get")]
+    assert check(words, [sentence(1), sentence(1, id="get-1", word_id="get")]) == ([], [])
 
 
 def test_a_longer_word_does_not_give_the_answer_away(check):
@@ -158,7 +171,7 @@ def test_words_the_server_cannot_load(check, line):
 
 
 def test_a_line_separator_inside_a_text_is_not_a_new_line(check):
-    line = json.dumps(sentence(after=" a\u2028map."), ensure_ascii=False)
+    line = json.dumps(sentence(after=" a\u2028new map."), ensure_ascii=False)
     assert check([word()], [line]) == ([], [])
 
 

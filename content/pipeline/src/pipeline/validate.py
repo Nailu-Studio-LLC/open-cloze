@@ -3,7 +3,8 @@
 import json
 from pathlib import Path
 
-from pipeline.matching import contains_form, plain
+from pipeline.candidates import MAX_WORDS, MIN_WORDS
+from pipeline.matching import contains_form, find_tokens, plain
 
 MAX_SENTENCES = 3
 
@@ -26,10 +27,15 @@ def validate(data: Path, audio_dir: Path | None = None) -> tuple[list[str], list
             errors.append(f"{word['id']}: has {count} sentences, but needs 1 to {MAX_SENTENCES}")
 
     forms = {word["id"]: word["forms"] for word in words}
+    places = set()
     for sentence in sentences:
         errors += [
             f"{sentence['id']}: {problem}" for problem in _sentence_problems(sentence, forms)
         ]
+        place = (sentence["word_id"], sentence["position"])
+        if place in places:
+            errors.append(f"{sentence['id']}: position {sentence['position']} is used twice")
+        places.add(place)
 
     silent = [sentence["id"] for sentence in sentences if not sentence.get("audio")]
     if audio_dir is None:
@@ -63,6 +69,9 @@ def _sentence_problems(sentence: dict, forms_of: dict[str, list[str]]) -> list[s
     problems = [
         f"the {field} is empty" for field in ("author", "licence") if not sentence[field].strip()
     ]
+    count = len(find_tokens(sentence["before"] + sentence["answer"] + sentence["after"]))
+    if not MIN_WORDS <= count <= MAX_WORDS:
+        problems.append(f"has {count} words, but needs {MIN_WORDS} to {MAX_WORDS}")
     forms = forms_of.get(sentence["word_id"])
     if forms is None:
         return [*problems, f"unknown word `{sentence['word_id']}`"]

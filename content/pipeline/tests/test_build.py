@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from pipeline.build import build
+from pipeline.build import build, changed_text_warnings
 from pipeline.candidates import Candidate
 from pipeline.words import Word
 
@@ -96,6 +96,17 @@ def test_building_again_keeps_the_audio_of_unchanged_sentences():
     assert [(s["id"], s["voice"], s["audio"]) for s in sentences] == [
         ("subtle-22", None, None),
         ("subtle-21", "af_heart", "subtle-21.mp3"),
+    ]
+
+
+def test_a_sentence_whose_text_changed_in_the_source_gives_a_warning():
+    _, sentences = run(review("subtle", "21", "22"))
+    _, previous = run(review("subtle", "22", "21"), review("obtain", "11"))
+    assert changed_text_warnings(previous, sentences) == []
+
+    previous[1]["after"] = " change."
+    assert changed_text_warnings(previous, sentences) == [
+        "subtle-22: the text changed in the source, so review it again"
     ]
 
 

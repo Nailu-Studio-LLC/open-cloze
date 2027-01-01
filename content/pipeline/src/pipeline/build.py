@@ -82,6 +82,20 @@ def _sentence(word_id: str, position: int, candidate: Candidate) -> dict:
 
 
 def _keep_audio(sentence: dict, old: dict | None) -> None:
-    if old and all(old[part] == sentence[part] for part in ("before", "answer", "after")):
+    if old and _has_same_text(old, sentence):
         sentence["voice"] = old["voice"]
         sentence["audio"] = old["audio"]
+
+
+def _has_same_text(one: dict, other: dict) -> bool:
+    return all(one[part] == other[part] for part in ("before", "answer", "after"))
+
+
+def changed_text_warnings(previous: Iterable[dict], sentences: list[dict]) -> list[str]:
+    """One warning for each sentence that was built before with another text."""
+    old = {sentence["id"]: sentence for sentence in previous}
+    return [
+        f"{sentence['id']}: the text changed in the source, so review it again"
+        for sentence in sentences
+        if sentence["id"] in old and not _has_same_text(old[sentence["id"]], sentence)
+    ]

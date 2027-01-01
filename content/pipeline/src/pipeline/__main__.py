@@ -10,7 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from pipeline import fetch
-from pipeline.build import build
+from pipeline.build import build, changed_text_warnings
 from pipeline.candidates import PER_WORD, find_candidates
 from pipeline.validate import validate
 from pipeline.words import Word, parse_forms, parse_words
@@ -121,12 +121,13 @@ def _build() -> None:
         _read_lexicon(),
         per_word=None,
     )
-    previous = DATA / "sentences.jsonl"
-    built_words, built_sentences = build(
-        words, reviews, candidates, _read_lines(previous) if previous.exists() else []
-    )
+    path = DATA / "sentences.jsonl"
+    previous = _read_lines(path) if path.exists() else []
+    built_words, built_sentences = build(words, reviews, candidates, previous)
     for name, entries in (("words.jsonl", built_words), ("sentences.jsonl", built_sentences)):
         _write(DATA / name, [json.dumps(entry, ensure_ascii=False) for entry in entries])
+    for warning in changed_text_warnings(previous, built_sentences):
+        print(f"warning: {warning}")
     print(f"{len(built_words)} words, {len(built_sentences)} sentences")
 
 
