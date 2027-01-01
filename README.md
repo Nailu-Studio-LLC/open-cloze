@@ -2,8 +2,9 @@
 
 Free, open-source fill-in-the-blank practice for academic English vocabulary.
 
-**Status: early development.** There is no app to use yet. The API is defined but
-not implemented, and the web app runs on a mock of it.
+**Status: early development.** There is no app to use yet. The server has its
+database and loads content, but the API handlers are still stubs, so the web app
+runs on a mock of the API.
 
 ## Web app on the mock API
 
@@ -26,8 +27,23 @@ For the Rust code you need
 
 ```sh
 docker compose -f compose.dev.yaml up -d --wait   # Postgres on 127.0.0.1:5433
+cp .env.example .env
 cargo test --workspace
 ```
+
+Then run the server from the repo root:
+
+```sh
+cargo run -p open-cloze-server -- migrate        # create or update the tables
+cargo run -p open-cloze-server -- load-content   # load the words in CONTENT_DIR
+cargo run -p open-cloze-server -- serve          # http://127.0.0.1:8080/healthz
+```
+
+`.env.example` loads a few sample words and has no audio. The settings are
+described there.
+
+Local mode has no sign-in, so do not expose the server to a network. It only
+answers requests for the host names in `ALLOWED_HOSTS`.
 
 The database password in `compose.dev.yaml` is for local development only.
 
