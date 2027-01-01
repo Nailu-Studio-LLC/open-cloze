@@ -7,8 +7,8 @@ open-cloze is free, open-source fill-in-the-blank English vocabulary practice.
 ## Layout
 
 - `crates/core/`: pure logic, no HTTP or database (grading and scheduling)
-- `crates/server/`: HTTP API on Postgres. Everything works in local mode except
-  `/api/practice/attempts`, which is still a stub. Migrations are in `migrations/`
+- `crates/server/`: HTTP API on Postgres, complete in local mode. Migrations are in
+  `migrations/`
 - `apps/web/`: web app, with a mock API in `src/mocks/`
 - `content/` (planned): content pipeline, word and sentence data, licences
 - `compose.dev.yaml`: Postgres for development and tests

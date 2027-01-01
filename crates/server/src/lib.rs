@@ -1,6 +1,6 @@
-//! HTTP API for open-cloze. The attempts handler is a stub that returns
-//! `internal` for now.
+//! HTTP API for open-cloze.
 
+mod attempts;
 pub mod auth;
 pub mod config;
 pub mod content;
@@ -31,8 +31,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use crate::config::Config;
-use crate::dto::{AttemptRequest, AttemptResponse};
-use crate::error::{ApiError, ApiJson, ErrorBody, ErrorCode};
+use crate::error::{ApiError, ErrorBody, ErrorCode};
 
 #[derive(OpenApi)]
 #[openapi(info(title = "open-cloze", license(name = "AGPL-3.0-only")))]
@@ -44,7 +43,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(auth::me))
         .routes(routes!(queue::summary))
         .routes(routes!(queue::queue))
-        .routes(routes!(attempts))
+        .routes(routes!(attempts::attempts))
         .routes(routes!(queue::more_new))
         .routes(routes!(settings::get_settings, settings::patch_settings))
         .routes(routes!(healthz))
@@ -151,25 +150,6 @@ pub async fn check_database(pool: &PgPool) -> anyhow::Result<()> {
 
 async fn not_found() -> ApiError {
     ApiError(ErrorCode::NotFound)
-}
-
-const STUB: ApiError = ApiError(ErrorCode::Internal);
-
-#[utoipa::path(post, path = "/api/practice/attempts",
-    request_body = AttemptRequest,
-    responses(
-        (status = 200, body = AttemptResponse),
-        (status = 400, description = "`invalid_request` or `empty_answer`", body = ErrorBody),
-        (status = 403, description = "`bad_host` or `bad_origin`", body = ErrorBody),
-        (status = 409, description = "`card_not_due`", body = ErrorBody),
-        (status = 422, description = "`unknown_card`", body = ErrorBody),
-        (status = 500, description = "`internal`", body = ErrorBody),
-    ),
-)]
-async fn attempts(
-    ApiJson(_): ApiJson<AttemptRequest>,
-) -> Result<axum::Json<AttemptResponse>, ApiError> {
-    Err(STUB)
 }
 
 /// Says the server is up. Does not touch the database.
