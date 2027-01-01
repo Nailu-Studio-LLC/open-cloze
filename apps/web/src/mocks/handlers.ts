@@ -209,7 +209,10 @@ export const handlers = [
     attempt((await request.json()) as Schemas['AttemptRequest']),
   ),
   http.post('*/api/practice/more-new', () => {
-    state.extraNew += 10
+    // All 10 are available even if the daily limit was lowered below what is
+    // used up.
+    const used = state.introduced - state.settings.new_per_day
+    state.extraNew = Math.max(state.extraNew, used) + 10
     return HttpResponse.json(summary())
   }),
   http.get('*/api/settings', () => HttpResponse.json(state.settings)),

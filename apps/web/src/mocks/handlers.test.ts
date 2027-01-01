@@ -147,6 +147,24 @@ test('the daily limit and "more new" work', async () => {
   expect(data!.new_left).toBeGreaterThan(2)
 })
 
+test('excluded new words use up the daily allowance', async () => {
+  await api.PATCH('/api/settings', { body: { new_per_day: 2 } })
+  const fresh = async (exclude?: string) =>
+    (await queueItems(exclude)).filter((c) => c.is_new).map((c) => c.word_id)
+  const [first, second] = await fresh()
+  expect(await fresh(first)).toEqual([second])
+  expect(await fresh(`${first},${second}`)).toEqual([])
+})
+
+test('"more new" gives 10 words after the limit is lowered', async () => {
+  for (const id of ['obtain', 'criterion', 'diminish']) await attempt(id)
+  await api.PATCH('/api/settings', { body: { new_per_day: 0 } })
+  expect((await summary()).new_left).toBe(0)
+  const unseen = cards.filter((c) => !c.review).length - 3
+  const { data } = await api.POST('/api/practice/more-new')
+  expect(data!.new_left).toBe(Math.min(10, unseen))
+})
+
 describe('errors use the API codes', () => {
   test('a blank answer', async () => {
     const { error, response } = await attempt('subtle', { answer: '  ' })
