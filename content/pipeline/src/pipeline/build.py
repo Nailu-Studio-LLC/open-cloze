@@ -1,6 +1,8 @@
 """Turns the reviewed sentences into the content files that the server loads."""
 
+import json
 from collections.abc import Iterable
+from pathlib import Path
 
 from pipeline.candidates import Candidate
 from pipeline.words import Word
@@ -99,3 +101,14 @@ def changed_text_warnings(previous: Iterable[dict], sentences: list[dict]) -> li
         for sentence in sentences
         if sentence["id"] in old and not _has_same_text(old[sentence["id"]], sentence)
     ]
+
+
+def write_json_lines(path: Path, entries: Iterable[dict]) -> None:
+    write_lines(path, (json.dumps(entry, ensure_ascii=False) for entry in entries))
+
+
+def write_lines(path: Path, lines: Iterable[str]) -> None:
+    """Writes the whole file or, if interrupted, leaves the old one."""
+    part = path.with_name(path.name + ".part")
+    part.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8", newline="\n")
+    part.replace(path)

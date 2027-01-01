@@ -4,7 +4,7 @@ Free, open-source fill-in-the-blank practice for academic English vocabulary.
 
 **Status: early development.** There is no app to use yet. In local mode the
 server loads content, serves the practice queue and settings, grades answers and
-schedules reviews. The web app still runs on a mock of the API.
+schedules reviews. The web app is still a placeholder screen.
 
 ## Web app on the mock API
 
@@ -39,8 +39,32 @@ cargo run -p open-cloze-server -- load-content   # load the words in content/dat
 cargo run -p open-cloze-server -- serve          # http://127.0.0.1:8080/healthz
 ```
 
-There are 50 words so far, and no audio yet. The settings are described in
-`.env.example`.
+With the server running, start the web app in another terminal. It needs
+[Node.js](https://nodejs.org/) 22.12 or later, and sends `/api` and `/audio` to the server.
+
+```sh
+npm --prefix apps/web ci
+npm --prefix apps/web run dev   # http://localhost:5173
+```
+
+There are 50 words so far. The settings are described in `.env.example`.
+
+### Audio
+
+The audio files are not in the repo. Practice works without them. To make them, start
+VoiceStudio, which needs its MLX-Audio engine (Apple Silicon) and
+[ffmpeg](https://ffmpeg.org/), and run this with [uv](https://docs.astral.sh/uv/):
+
+```sh
+(cd content/pipeline && uv run pipeline speak)    # writes content/audio/
+cargo run -p open-cloze-server -- load-content    # from the repo root
+```
+
+`speak` only makes the clips that are missing, and records their names in
+`content/data/sentences.jsonl`. A clip made again gets a new name, so this changes the
+file in a fresh clone. At the end it lists the clips whose transcript differs
+from the sentence: listen to them. To make one again, run
+`uv run pipeline speak --only SENTENCE_ID --voice VOICE`.
 
 Local mode has no sign-in, so do not expose the server to a network. It only
 answers requests for the host names in `ALLOWED_HOSTS`.
@@ -58,6 +82,7 @@ cd content/pipeline
 uv run pipeline fetch                # download the word lists and sentences
 uv run pipeline candidates --top 50  # leave out --top for all words
 uv run pipeline build                # write content/data from the review
+uv run pipeline speak                # make the missing audio (see Audio above)
 uv run pipeline validate             # check content/data
 ```
 

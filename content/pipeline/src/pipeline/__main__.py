@@ -10,8 +10,9 @@ from dataclasses import asdict
 from pathlib import Path
 
 from pipeline import fetch
-from pipeline.build import build, changed_text_warnings
+from pipeline.build import build, changed_text_warnings, write_json_lines, write_lines
 from pipeline.candidates import PER_WORD, find_candidates
+from pipeline.speak import VOICES, SpeakError, speak
 from pipeline.validate import validate
 from pipeline.words import Word, parse_forms, parse_words
 
@@ -36,16 +37,23 @@ def main() -> None:
         help=f"the most sentences for a word (default {PER_WORD})",
     )
     commands.add_parser("build", help="write content/data from the reviewed sentences")
+    speech = commands.add_parser("speak", help="make the missing sentence audio with VoiceStudio")
+    speech.add_argument("--only", metavar="SENTENCE_ID", help="make this clip again")
+    speech.add_argument("--voice", choices=VOICES, help="the voice for --only")
     validation = commands.add_parser("validate", help="check content/data")
     validation.add_argument(
         "--audio-dir", type=Path, metavar="DIR", help="also check that every sentence has audio"
     )
     arguments = parser.parse_args()
+    if arguments.command == "speak" and arguments.voice and not arguments.only:
+        parser.error("--voice needs --only")
 
     if arguments.command == "fetch":
         fetch.fetch(RAW)
     elif arguments.command == "validate":
         sys.exit(_validate(arguments.audio_dir))
+    elif arguments.command == "speak":
+        sys.exit(_speak(arguments.only, arguments.voice))
     else:
         missing = [name for name in fetch.SOURCES if not (RAW / name).exists()]
         if missing:
@@ -85,7 +93,7 @@ def _write_candidates(top: int | None, per_word: int) -> None:
     words = _read_words()[:top]
     lexicon = _read_lexicon()
     DATA.mkdir(parents=True, exist_ok=True)
-    _write(DATA / "lexicon.txt", sorted(lexicon))
+    write_lines(DATA / "lexicon.txt", sorted(lexicon))
 
     found = find_candidates(words, _sentences(), _native_authors(), lexicon, per_word)
 
@@ -103,7 +111,7 @@ def _write_candidates(top: int | None, per_word: int) -> None:
         for word in words
     ]
     WORK.mkdir(parents=True, exist_ok=True)
-    _write(WORK / "candidates.jsonl", lines)
+    write_lines(WORK / "candidates.jsonl", lines)
 
     enough = sum(len(found[word.id]) >= 3 for word in words)
     print(f"{len(words)} words, {enough} with 3+ candidates")
@@ -125,10 +133,26 @@ def _build() -> None:
     previous = _read_lines(path) if path.exists() else []
     built_words, built_sentences = build(words, reviews, candidates, previous)
     for name, entries in (("words.jsonl", built_words), ("sentences.jsonl", built_sentences)):
-        _write(DATA / name, [json.dumps(entry, ensure_ascii=False) for entry in entries])
+        write_json_lines(DATA / name, entries)
     for warning in changed_text_warnings(previous, built_sentences):
         print(f"warning: {warning}")
     print(f"{len(built_words)} words, {len(built_sentences)} sentences")
+
+
+def _speak(only: str | None, voice: str | None) -> int:
+    """Prints the clips that sound different and returns the exit code."""
+    try:
+        mismatches = speak(DATA / "sentences.jsonl", CONTENT / "audio", only=only, voice=voice)
+    except SpeakError as error:
+        print(f"error: {error}")
+        return 1
+    if mismatches:
+        print(f"{len(mismatches)} clips sound different. Listen to them:")
+    for clip in mismatches:
+        print(f"{clip.sentence_id} ({clip.voice}) {clip.path}")
+        print(f"  text:  {clip.text}")
+        print(f"  heard: {clip.heard}")
+    return 0
 
 
 def _validate(audio_dir: Path | None) -> int:
@@ -151,12 +175,6 @@ def _read_lines(path: Path) -> list[dict]:
 
 def _read(name: str, encoding: str) -> str:
     return (RAW / name).read_text(encoding=encoding)
-
-
-def _write(path: Path, lines: list[str]) -> None:
-    part = path.with_name(path.name + ".part")
-    part.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8", newline="\n")
-    part.replace(path)
 
 
 def _sentences() -> Iterator[tuple[str, str, str]]:
