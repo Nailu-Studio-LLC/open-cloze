@@ -3,7 +3,10 @@
 mod common;
 
 use common::{TestApp, add_card, add_review, add_user, at, test_app};
+use jiff::tz::TimeZone;
 use jiff_sqlx::ToSqlx;
+use open_cloze_core::grading::Rating;
+use open_cloze_core::scheduling::{Scheduler, due_at};
 use open_cloze_server::auth::LOCAL_USER_ID;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -270,6 +273,36 @@ async fn failed_word_can_be_answered_again_in_the_same_session(pool: PgPool) {
     .await
     .unwrap();
     assert!(times_kept);
+
+    // The saved memory is that of both reviews, in order.
+    let scheduler = Scheduler::new();
+    let first = scheduler.review(None, 0.0, Rating::Again).unwrap();
+    let second = scheduler
+        .review(Some(first.memory), reviews[1].elapsed_days, Rating::Good)
+        .unwrap();
+    let card: (f32, f32, f32, jiff_sqlx::Timestamp) = sqlx::query_as(
+        "SELECT stability, stability_fast, difficulty, due_at FROM cards WHERE user_id = $1",
+    )
+    .bind(LOCAL_USER_ID)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        (card.0, card.1, card.2),
+        (
+            second.memory.stability,
+            second.memory.stability_fast,
+            second.memory.difficulty,
+        )
+    );
+    let due = due_at(
+        at("2027-01-02T12:05:00Z"),
+        second.interval_days,
+        Rating::Good,
+        &TimeZone::get("Asia/Taipei").unwrap(),
+    );
+    // The database keeps microseconds.
+    assert_eq!(card.3.to_jiff().as_microsecond(), due.as_microsecond());
 }
 
 #[sqlx::test]

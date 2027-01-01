@@ -6,7 +6,7 @@ use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use jiff_sqlx::ToSqlx;
 use open_cloze_core::grading::{Rating, Verdict, check, rate};
-use open_cloze_core::scheduling::{Memory, due_at};
+use open_cloze_core::scheduling::{Memory, SECONDS_PER_DAY, due_at};
 use sqlx::{FromRow, PgConnection};
 use uuid::Uuid;
 
@@ -17,8 +17,6 @@ use crate::error::{ApiError, ApiJson, ErrorBody, ErrorCode, internal};
 
 /// A failed word returns after this many other cards.
 const REPEAT_AFTER: u32 = 5;
-
-const SECONDS_PER_DAY: f64 = 86_400.0;
 
 #[utoipa::path(post, path = "/api/practice/attempts",
     request_body = AttemptRequest,
