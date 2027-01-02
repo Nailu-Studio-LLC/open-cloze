@@ -76,7 +76,7 @@ an ordinary, quiet tool.
 - One white sheet on a green ground, and one large sentence on the sheet.
 - Lime straps on both sides of the blank. They close on the word when it is right.
 - Flat surfaces. Nothing floats.
-- Nothing moves except the straps, and the sentence closing up to a right answer.
+- Nothing moves except the straps, and the sentence closing up to a right or given answer.
 
 ## Colors
 
@@ -130,7 +130,8 @@ at the bottom right of the sheet, and the secondary ones at the bottom left.
   the text, so that the on-screen keyboard does not cover them.
 
 **The Still Sentence Rule.** The sentence does not move while the user is typing, not even
-after a wrong answer. It closes up to the word once the answer is right.
+after a wrong answer. It closes up to the word once the answer is right, or at once when
+the user gives up. After giving up, only text wider than the word moves it.
 
 ## Elevation & Depth
 
@@ -156,6 +157,7 @@ that keeps the focus for the whole card.
 - **Question:** empty tile, action-green line, straps at the ends.
 - **Near miss:** red line, and a message below the clue.
 - **Wrong:** the answer is faint inside the blank, to type over.
+- **Gave up:** as for wrong, but the blank shrinks to the word, so that no gap is left.
 - **Correct:** no line. The blank shrinks to the word, so that no gap is left, and the
   straps close on it in 0.15s. With reduced motion they are there at once.
 

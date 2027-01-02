@@ -459,6 +459,18 @@ button[aria-disabled='true'] kbd {
   box-shadow: inset 0 -0.09em var(--error);
 }
 
+.blank-size {
+  display: block;
+  height: 0;
+  visibility: hidden;
+}
+
+/* The answer is shown, so the sentence closes up to it. */
+.blank[data-state='gave_up'],
+.blank[data-state='gave_up'] .blank-word {
+  min-width: 0;
+}
+
 /* The word is fixed in place: the straps and the sentence close up to it. */
 .blank[data-state='correct'],
 .blank[data-state='correct'] .blank-word {

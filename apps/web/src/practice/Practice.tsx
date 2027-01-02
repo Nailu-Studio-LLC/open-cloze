@@ -119,7 +119,7 @@ function Card({ practice }: { practice: ReturnType<typeof usePractice> }) {
         {item.before}
         <Blank
           ref={input}
-          state={phase === 'correct' || phase === 'wrong' ? phase : 'question'}
+          state={blankState(state)}
           answer={reveal?.answer ?? ''}
           value={text}
           aria-label={t('practice.blank')}
@@ -203,6 +203,11 @@ function Card({ practice }: { practice: ReturnType<typeof usePractice> }) {
       </div>
     </form>
   )
+}
+
+function blankState({ phase, typed }: State) {
+  if (phase === 'wrong') return typed === null ? 'gave_up' : 'wrong'
+  return phase === 'correct' ? 'correct' : 'question'
 }
 
 /** The line above the sentence. Screen readers hear it when it changes. */
