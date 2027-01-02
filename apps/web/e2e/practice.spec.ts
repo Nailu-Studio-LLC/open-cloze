@@ -297,17 +297,25 @@ test('an alternative word clears the blank and shows the first letter without a 
 
   const box = () => page.locator('.blank').boundingBox()
   const before = (await box())!
+  // The polite live region is mounted before the cue arrives so screen readers announce it.
+  await expect(page.locator('#clue [aria-live="polite"]')).toBeAttached()
 
   await answer(page, 'get')
   await expect(page.getByRole('alert')).toHaveText('That fits too. Try another word.')
   await expect(blank(page)).toHaveValue('')
   await expect(blank(page)).toBeFocused()
   await expect(page.locator('.blank-hint')).toHaveText('O…')
-  await expect(page.locator('.clue .hint')).toHaveText('Starts with O')
-  await expect(page.locator('.clue .hint')).toHaveClass(/visually-hidden/)
+  await expect(page.locator('#clue [aria-live="polite"] .hint')).toHaveText('Starts with O')
+  await expect(page.locator('#clue [aria-live="polite"] .hint')).toHaveClass(/visually-hidden/)
   await expect(page.getByRole('button', { name: 'Hint' })).toBeEnabled()
   expect((await box())!.width).toBe(before.width)
 
-  await answer(page, 'Obtain')
+  // Typing a different first letter falls back to showing the cue visibly under the clue.
+  await blank(page).fill('x')
+  await expect(page.locator('.blank-left')).toHaveCount(0)
+  await expect(page.locator('#clue [aria-live="polite"] .hint')).not.toHaveClass(/visually-hidden/)
+
+  await blank(page).fill('Obtain')
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toContainText('Correct. Back in 5 days.')
 })

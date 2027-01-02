@@ -173,7 +173,7 @@ def _speak(only: str | None, voice: str | None) -> int:
 
 def _alternatives(only: str | None, regenerate_all: bool) -> int:
     try:
-        api_url, model, api_key = load_llm_config()
+        api_url, model, api_key = load_llm_config(env_file=CONTENT.parent / ".env")
         updated = generate_alternatives(
             DATA / "sentences.jsonl",
             DATA / "words.jsonl",

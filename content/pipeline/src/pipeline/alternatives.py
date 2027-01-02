@@ -19,17 +19,52 @@ class AlternativesError(Exception):
     pass
 
 
-def load_llm_config(env: Mapping[str, str] | None = None) -> tuple[str, str, str | None]:
-    """Reads the OpenAI-compatible endpoint settings from `env` (default `os.environ`)."""
+def load_llm_config(
+    env: Mapping[str, str] | None = None,
+    *,
+    env_file: Path | None = None,
+) -> tuple[str, str, str | None]:
+    """Reads the OpenAI-compatible endpoint settings from `env` (default `os.environ`).
+
+    If `env_file` is given and exists, it provides defaults; real entries in `env` win.
+    """
     source = os.environ if env is None else env
-    api_url = source.get("LLM_API_URL", "").strip()
-    model = source.get("LLM_MODEL", "").strip()
-    api_key = source.get("LLM_API_KEY", "").strip() or None
+    values: dict[str, str] = {}
+    if env_file is not None and env_file.is_file():
+        values.update(_read_dotenv(env_file))
+    values.update(source)
+    api_url = values.get("LLM_API_URL", "").strip()
+    model = values.get("LLM_MODEL", "").strip()
+    api_key = values.get("LLM_API_KEY", "").strip() or None
     if not api_url:
         raise AlternativesError("LLM_API_URL is not set")
     if not model:
         raise AlternativesError("LLM_MODEL is not set")
     return api_url, model, api_key
+
+
+def _read_dotenv(path: Path) -> dict[str, str]:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise AlternativesError("cannot read the .env file") from error
+    parsed: dict[str, str] = {}
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :].lstrip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key:
+            parsed[key] = value
+    return parsed
 
 
 def call_openai_compatible(

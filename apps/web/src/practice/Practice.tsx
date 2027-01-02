@@ -141,16 +141,18 @@ function Card({ practice }: { practice: ReturnType<typeof usePractice> }) {
 
       <p className="clue" id="clue">
         <span className="pos">{item.pos}</span> {item.definition}
-        {showCue && (
-          // In sight only when the blank cannot show it. Screen readers always get it.
-          <span className={left === null ? 'hint' : 'hint visually-hidden'}>
-            <Trans
-              i18nKey={cueEnding ? 'practice.hint_text' : 'practice.hint_start'}
-              values={{ start: item.first_letter, end: cueEnding }}
-              components={{ l: <b /> }}
-            />
-          </span>
-        )}
+        <span aria-live="polite" aria-atomic="true">
+          {showCue && (
+            // In sight only when the blank cannot show it. Screen readers always get it.
+            <span className={left === null ? 'hint' : 'hint visually-hidden'}>
+              <Trans
+                i18nKey={cueEnding ? 'practice.hint_text' : 'practice.hint_start'}
+                values={{ start: item.first_letter, end: cueEnding }}
+                components={{ l: <b /> }}
+              />
+            </span>
+          )}
+        </span>
       </p>
 
       <div className="message" id="message" role="alert">

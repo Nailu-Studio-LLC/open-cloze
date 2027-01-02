@@ -1,8 +1,16 @@
+import io
 import json
+import urllib.error
+import urllib.request
 
 import pytest
 
-from pipeline.alternatives import AlternativesError, generate_alternatives, load_llm_config
+from pipeline.alternatives import (
+    AlternativesError,
+    call_openai_compatible,
+    generate_alternatives,
+    load_llm_config,
+)
 
 
 def _word(word_id="obtain", pos="verb", forms=None, definition="to get something"):
@@ -213,3 +221,123 @@ def test_env_config_requires_url_and_model():
             "LLM_API_KEY": "test-key",
         }
     ) == ("https://api.example.com/v1/chat/completions", "gpt-4o-mini", "test-key")
+
+
+def test_env_config_reads_dotenv_with_real_env_winning(tmp_path):
+    dotenv = tmp_path / ".env"
+    dotenv.write_text(
+        "# comment\n"
+        "\n"
+        "LLM_API_URL='https://api.example.com/v1/chat/completions'\n"
+        'export LLM_MODEL="gpt-4o-mini"\n'
+        "LLM_API_KEY=from-dotenv\n",
+        encoding="utf-8",
+    )
+    assert load_llm_config({}, env_file=dotenv) == (
+        "https://api.example.com/v1/chat/completions",
+        "gpt-4o-mini",
+        "from-dotenv",
+    )
+    assert load_llm_config({"LLM_MODEL": "override", "LLM_API_KEY": ""}, env_file=dotenv) == (
+        "https://api.example.com/v1/chat/completions",
+        "override",
+        None,
+    )
+    with pytest.raises(AlternativesError, match="LLM_API_URL"):
+        load_llm_config({}, env_file=tmp_path / "missing.env")
+
+
+def test_pass2_drops_unlisted_words_and_malformed_pass2_keeps_file_intact(tmp_path):
+    words_path = tmp_path / "words.jsonl"
+    sentences_path = tmp_path / "sentences.jsonl"
+    _write_jsonl(words_path, [_word()])
+    _write_jsonl(sentences_path, [_sentence()])
+
+    replies = iter([json.dumps(["got", "secured"]), json.dumps(["got", "hallucinated"])])
+    generate_alternatives(sentences_path, words_path, lambda _prompt: next(replies))
+    assert _read_jsonl(sentences_path)[0]["alternatives"] == ["got"]
+
+    before = sentences_path.read_text(encoding="utf-8")
+    bad_pass2 = iter([json.dumps(["got"]), "not valid json"])
+    with pytest.raises(AlternativesError):
+        generate_alternatives(
+            sentences_path, words_path, lambda _prompt: next(bad_pass2), regenerate_all=True
+        )
+    assert sentences_path.read_text(encoding="utf-8") == before
+
+
+def test_call_openai_compatible_request_and_errors(monkeypatch):
+    seen_requests = []
+
+    class _Response:
+        def __init__(self, payload: bytes):
+            self._payload = payload
+
+        def read(self) -> bytes:
+            return self._payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(request, timeout):
+        seen_requests.append((request, timeout))
+        return _Response(
+            json.dumps({"choices": [{"message": {"content": '["got"]'}}]}).encode("utf-8")
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    reply = call_openai_compatible(
+        "hello", api_url="http://127.0.0.1:11434/v1/chat/completions", model="llama3.1"
+    )
+    assert reply == '["got"]'
+    req, timeout = seen_requests[-1]
+    assert req.full_url == "http://127.0.0.1:11434/v1/chat/completions"
+    assert req.get_method() == "POST"
+    assert req.get_header("Content-type") == "application/json"
+    assert req.get_header("Authorization") is None
+    assert json.loads(req.data.decode("utf-8")) == {
+        "model": "llama3.1",
+        "temperature": 0,
+        "messages": [{"role": "user", "content": "hello"}],
+    }
+    assert timeout == 60
+
+    call_openai_compatible(
+        "hello",
+        api_url="https://api.example.com/v1/chat/completions",
+        model="gpt-4o-mini",
+        api_key="secret-token",
+    )
+    assert seen_requests[-1][0].get_header("Authorization") == "Bearer secret-token"
+
+    # Error cases: HTTPError, OSError, invalid JSON, missing choices, non-string content.
+    def raise_http(_req, timeout):
+        raise urllib.error.HTTPError(
+            "https://api.example.com", 429, "Too Many Requests", {}, io.BytesIO(b"rate limited")
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", raise_http)
+    with pytest.raises(AlternativesError, match="429"):
+        call_openai_compatible("hello", api_url="https://api.example.com", model="m")
+
+    def raise_os(_req, timeout):
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(urllib.request, "urlopen", raise_os)
+    with pytest.raises(AlternativesError, match="connection refused"):
+        call_openai_compatible("hello", api_url="https://api.example.com", model="m")
+
+    for bad_payload in [
+        b"not json",
+        b"{}",
+        json.dumps({"choices": [{"message": {"content": 123}}]}).encode("utf-8"),
+    ]:
+        monkeypatch.setattr(
+            urllib.request, "urlopen", lambda _req, timeout, p=bad_payload: _Response(p)
+        )
+        with pytest.raises(AlternativesError):
+            call_openai_compatible("hello", api_url="https://api.example.com", model="m")
