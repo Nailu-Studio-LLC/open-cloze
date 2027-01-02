@@ -9,16 +9,16 @@
 {"word_id": "publish", "source_ids": ["12308109", "322480"], "definition": "to prepare a book, magazine or article and make it available to readers"}
 {"word_id": "denote", "source_ids": ["9962268", "483703"], "definition": "to represent something, as a name or symbol does"}
 {"word_id": "authority", "source_ids": ["3142846", "10090374"], "definition": "the power to make decisions or give orders; the people who have it"}
-{"word_id": "semantic", "source_ids": ["13361070"], "definition": "relating to the meanings of words"}
+{"word_id": "semantic", "source_ids": ["13607602"], "definition": "relating to the meanings of words"}
 {"word_id": "par", "source_ids": ["16868", "10280276"], "definition": "the usual or expected standard; an equal level"}
 {"word_id": "ion", "source_ids": ["10255379", "1468095"], "definition": null}
 {"word_id": "matrix", "source_ids": ["6909150", "10627847"], "definition": "in math, an arrangement of numbers in rows and columns"}
-{"word_id": "linear", "source_ids": ["12777678", "3581038"], "definition": "relating to a straight line; moving in order from one step to the next"}
+{"word_id": "linear", "source_ids": ["12777678", "3663676"], "definition": "relating to a straight line; moving in order from one step to the next"}
 {"word_id": "cognitive", "source_ids": ["6150513", "11886336"], "definition": "relating to mental processes such as thinking, learning and remembering"}
-{"word_id": "graph", "source_ids": ["9675540", "12401786"], "definition": "a chart that uses lines or shapes to show numbers"}
+{"word_id": "graph", "source_ids": ["9675540", "9358209"], "definition": "a chart that uses lines or shapes to show numbers"}
 {"word_id": "correlation", "source_ids": ["1477318"], "definition": null}
 {"word_id": "linguistic", "source_ids": ["6000164", "12766923"], "definition": "relating to language"}
-{"word_id": "acid", "source_ids": ["257709", "4922024", "8108717"], "definition": "a chemical, often sour, that can react with metals"}
+{"word_id": "acid", "source_ids": ["257709", "4922024", "6907666"], "definition": "a chemical, often sour, that can react with metals"}
 {"word_id": "induce", "source_ids": ["285054", "324671"], "definition": null}
 {"word_id": "velocity", "source_ids": ["2028122", "10241512"], "definition": null}
 {"word_id": "interval", "source_ids": ["35327", "16550"], "definition": null}
@@ -36,7 +36,7 @@
 {"word_id": "molecular", "source_ids": ["11746623"], "definition": "relating to the tiny groups of atoms that make up matter"}
 {"word_id": "transformation", "source_ids": ["10191361"], "definition": null}
 {"word_id": "spatial", "source_ids": ["12695385", "6023765"], "definition": "relating to space and the position of things in it"}
-{"word_id": "coefficient", "source_ids": ["10623838"], "definition": "a number multiplied by a variable in an algebraic expression", "pos": "noun"}
+{"word_id": "coefficient", "source_ids": ["13764518"], "definition": "a number multiplied by a variable in an algebraic expression", "pos": "noun"}
 {"word_id": "translation", "source_ids": ["10919746", "3687633", "12386782"], "definition": "the process or result of putting words into another language"}
 {"word_id": "membrane", "source_ids": ["10795378", "2143087"], "definition": "a thin layer that covers, lines or separates things"}
 {"word_id": "neuron", "source_ids": ["13918537"], "definition": "a nerve cell; the basic building block of the nervous system"}
