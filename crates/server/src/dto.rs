@@ -86,6 +86,7 @@ pub enum AttemptResponse {
 pub enum NearMissReason {
     OtherForm,
     Typo,
+    Alternative,
 }
 
 #[derive(Serialize, ToSchema)]

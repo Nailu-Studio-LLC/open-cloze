@@ -75,11 +75,18 @@ pub(crate) async fn attempts(
     }
 
     let verdict = answer.map_or(Verdict::Wrong, |answer| {
-        check(answer, &sentence.answer, &sentence.forms, &state.lexicon)
+        check(
+            answer,
+            &sentence.answer,
+            &sentence.forms,
+            &sentence.alternatives,
+            &state.lexicon,
+        )
     });
     let near_miss = match verdict {
         Verdict::OtherForm => Some(NearMissReason::OtherForm),
         Verdict::Typo => Some(NearMissReason::Typo),
+        Verdict::Alternative => Some(NearMissReason::Alternative),
         Verdict::Correct | Verdict::Wrong => None,
     };
     if !attempt.second_try
@@ -178,6 +185,7 @@ struct Sentence {
     author: String,
     licence: String,
     audio: Option<String>,
+    alternatives: Vec<String>,
     forms: Vec<String>,
 }
 
@@ -190,7 +198,7 @@ impl Sentence {
         }
         sqlx::query_as(
             "SELECT s.before, s.answer, s.after, s.source, s.source_id, s.author,
-                 s.licence, s.audio, w.forms
+                 s.licence, s.audio, s.alternatives, w.forms
              FROM sentences s JOIN words w ON w.id = s.word_id
              WHERE s.id = $1 AND s.word_id = $2",
         )

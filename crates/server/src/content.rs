@@ -52,6 +52,8 @@ struct Sentence {
     author: String,
     licence: String,
     audio: Option<String>,
+    #[serde(default)]
+    alternatives: Option<Vec<String>>,
 }
 
 /// Makes the database match `words.jsonl` and `sentences.jsonl` in `dir`.
@@ -117,14 +119,15 @@ pub async fn load_content(pool: &PgPool, dir: &Path) -> anyhow::Result<LoadRepor
     for sentence in &sentences {
         sqlx::query(
             "INSERT INTO sentences (id, word_id, position, before, answer, after,
-                 source, source_id, author, licence, audio)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                 source, source_id, author, licence, audio, alternatives)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
              ON CONFLICT (id) DO UPDATE SET word_id = excluded.word_id,
                  position = excluded.position, before = excluded.before,
                  answer = excluded.answer, after = excluded.after,
                  source = excluded.source, source_id = excluded.source_id,
                  author = excluded.author, licence = excluded.licence,
-                 audio = excluded.audio, retired_at = NULL",
+                 audio = excluded.audio, alternatives = excluded.alternatives,
+                 retired_at = NULL",
         )
         .bind(&sentence.id)
         .bind(&sentence.word_id)
@@ -137,6 +140,7 @@ pub async fn load_content(pool: &PgPool, dir: &Path) -> anyhow::Result<LoadRepor
         .bind(&sentence.author)
         .bind(&sentence.licence)
         .bind(&sentence.audio)
+        .bind(sentence.alternatives.as_deref().unwrap_or(&[]))
         .execute(&mut *tx)
         .await?;
     }

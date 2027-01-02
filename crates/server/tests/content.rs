@@ -132,6 +132,32 @@ async fn changed_entries_are_updated(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn alternatives_are_loaded_and_updated(pool: PgPool) {
+    load_content(&pool, &fixtures()).await.unwrap();
+    let load = async |id: &str| {
+        sqlx::query_scalar::<_, Vec<String>>("SELECT alternatives FROM sentences WHERE id = $1")
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+    };
+    assert_eq!(load("obtain-1004").await, ["get", "acquire"]);
+    assert!(load("subtle-1001").await.is_empty());
+    assert!(load("obtain-1005").await.is_empty());
+    assert!(load("graph-1007").await.is_empty());
+
+    let dir = edited("cleared-alternatives", |file, text| match file {
+        "sentences.jsonl" => text.replace(
+            r#""alternatives":["get","acquire"]"#,
+            r#""alternatives":[]"#,
+        ),
+        _ => text,
+    });
+    load_content(&pool, &dir).await.unwrap();
+    assert!(load("obtain-1004").await.is_empty());
+}
+
+#[sqlx::test]
 async fn unknown_fields_are_ignored(pool: PgPool) {
     let dir = edited("unknown-field", |file, text| match file {
         "lexicon.txt" => text,

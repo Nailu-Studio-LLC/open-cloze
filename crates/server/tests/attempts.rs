@@ -229,6 +229,46 @@ async fn another_form_is_a_near_miss(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn an_alternative_is_a_near_miss_then_wrong_on_second_try(pool: PgPool) {
+    let app = taipei(&pool).await;
+    let obtain = |review: u128, word: &str| {
+        let body = with(attempt(review, word), "word_id", "obtain");
+        with(body, "sentence_id", "obtain-1004")
+    };
+
+    let first = answer(&app, obtain(10, "get")).await;
+    assert_eq!(
+        first,
+        json!({"outcome": "near_miss", "reason": "alternative"})
+    );
+    assert_eq!(stored(&pool).await, (0, 0));
+
+    // A hint before the first attempt still allows an alternative near miss.
+    let hinted = answer(&app, with(obtain(10, "get"), "hint_used", true)).await;
+    assert_eq!(
+        hinted,
+        json!({"outcome": "near_miss", "reason": "alternative"})
+    );
+    assert_eq!(stored(&pool).await, (0, 0));
+
+    // An alternative on the second try grades as wrong (Again).
+    let second_wrong = answer(&app, with(obtain(10, "get"), "second_try", true)).await;
+    assert_eq!(second_wrong["outcome"], "wrong");
+    assert_eq!(ratings(&pool).await, [1]);
+
+    // After a near miss, answering the target word on second try without a hint is Good.
+    app.set_now(at("2027-01-02T12:05:00Z"));
+    let near = answer(&app, obtain(11, "acquire")).await;
+    assert_eq!(
+        near,
+        json!({"outcome": "near_miss", "reason": "alternative"})
+    );
+    let second_good = answer(&app, with(obtain(11, "obtain"), "second_try", true)).await;
+    assert_eq!(second_good["outcome"], "correct");
+    assert_eq!(ratings(&pool).await, [1, 3]);
+}
+
+#[sqlx::test]
 async fn the_answer_is_the_form_in_the_sentence(pool: PgPool) {
     let app = taipei(&pool).await;
     let body = with(attempt(10, "obtaining"), "word_id", "obtain");
