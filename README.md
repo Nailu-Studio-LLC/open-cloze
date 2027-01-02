@@ -2,9 +2,19 @@
 
 Free, open-source fill-in-the-blank practice for academic English vocabulary.
 
-**Status: early development.** There is no app to use yet. In local mode the
-server loads content, serves the practice queue and settings, grades answers and
-schedules reviews. The web app is still a placeholder screen.
+![A practice card: the word obtained, fixed in its sentence](docs/practice.png)
+
+**Status: early development.** You can practise the first 50 words on your own
+computer: see [Local setup](#local-setup). There is no hosted site yet.
+
+The keyboard is enough for everything in practice:
+
+| Key | What it does |
+|---|---|
+| Enter | Check the answer, then go to the next card |
+| `/` | Show the first letter |
+| Shift + Enter | I don't know |
+| Space | Play the sentence again, after answering |
 
 ## Web app on the mock API
 
@@ -18,6 +28,13 @@ VITE_MOCK=1 npm --prefix apps/web run dev   # http://localhost:5173
 The mock keeps its state until you reload the page. It has 12 sample cards, and
 grades simply. The comment at the top of `apps/web/src/mocks/cards.ts` says what
 to type to reach each state.
+
+The end-to-end tests use the same mock, in a real browser:
+
+```sh
+(cd apps/web && npx playwright install chromium)   # once
+npm --prefix apps/web run e2e
+```
 
 ## Local setup
 

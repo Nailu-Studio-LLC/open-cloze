@@ -9,7 +9,10 @@ open-cloze is free, open-source fill-in-the-blank English vocabulary practice.
 - `crates/core/`: pure logic, no HTTP or database (grading and scheduling)
 - `crates/server/`: HTTP API on Postgres, complete in local mode. Migrations are in
   `migrations/`
-- `apps/web/`: web app, with a mock API in `src/mocks/`
+- `apps/web/`: web app, with a mock API in `src/mocks/` and browser tests in `e2e/`.
+  `src/practice/session.ts` holds the practice rules, without requests or UI
+- `PRODUCT.md` and `DESIGN.md`: what the product is for, and how it looks. Read both
+  before changing the UI
 - `content/pipeline/`: Python (uv) pipeline that finds candidate sentences, builds the
   content and makes its audio, run by hand
 - `content/review/`: the sentences a review chose, with corrected definitions and parts
@@ -35,6 +38,7 @@ npm --prefix apps/web run api:types         # after any API type or route change
 npm --prefix apps/web run lint
 npm --prefix apps/web run typecheck
 npm --prefix apps/web test
+npm --prefix apps/web run e2e               # once first: npx playwright install chromium
 npm --prefix apps/web run build
 ```
 
@@ -62,6 +66,7 @@ uv run pipeline validate             # checks content/data/, needs no downloads
 - Read input with `ApiJson` and `ApiQuery` from `error.rs`, not axum's extractors.
 - In handlers, get the time from `state.clock`, not the system clock or SQL `now()`, so
   that tests can set it.
+- Practice must work by keyboard alone, and nothing may show the answer before grading.
 - All UI text lives in `apps/web/src/i18n/en.json`.
 - Change the mocks when the API behaviour changes.
 
