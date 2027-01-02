@@ -38,31 +38,27 @@ npm --prefix apps/web run e2e
 
 ## Local setup
 
-For the Rust code you need
-[Docker](https://docs.docker.com/get-started/get-docker/) and
-[rustup](https://rustup.rs/), which installs the Rust version in `rust-toolchain.toml`.
+You need [Docker](https://docs.docker.com/get-started/get-docker/),
+[Node.js](https://nodejs.org/) 22.12 or later, and [rustup](https://rustup.rs/), which
+installs the Rust version in `rust-toolchain.toml`. With Docker running:
 
 ```sh
-docker compose -f compose.dev.yaml up -d --wait   # Postgres on 127.0.0.1:5433
-cp .env.example .env
-cargo test --workspace
+./dev   # http://localhost:5173
 ```
 
-Then run the server from the repo root:
+It creates `.env`, starts Postgres, updates the tables, loads the words, installs the web
+packages if they changed, and starts the server and the web app. Run it again at any time:
+it keeps your practice history. Changes to the web app show at once. After a change to the
+Rust code, press Ctrl+C and run it again.
+
+Ctrl+C stops the server and the web app, but not Postgres. To stop that too:
 
 ```sh
-cargo run -p open-cloze-server -- migrate        # create or update the tables
-cargo run -p open-cloze-server -- load-content   # load the words in content/data
-cargo run -p open-cloze-server -- serve          # http://127.0.0.1:8080/api/health
+docker compose -f compose.dev.yaml down
 ```
 
-With the server running, start the web app in another terminal. It needs
-[Node.js](https://nodejs.org/) 22.12 or later, and sends `/api` and `/audio` to the server.
-
-```sh
-npm --prefix apps/web ci
-npm --prefix apps/web run dev   # http://localhost:5173
-```
+To run one step by hand, copy the command from [`dev`](dev). The Rust tests need Postgres
+and `.env`, so run `./dev` once before `cargo test --workspace`.
 
 There are 50 words so far. The settings are described in `.env.example`.
 
