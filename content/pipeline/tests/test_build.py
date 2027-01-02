@@ -51,6 +51,7 @@ def test_a_word_and_its_sentence_have_the_server_format():
             "licence": "CC BY 2.0 FR",
             "voice": None,
             "audio": None,
+            "alternatives": None,
         }
     ]
 
@@ -96,6 +97,22 @@ def test_building_again_keeps_the_audio_of_unchanged_sentences():
     assert [(s["id"], s["voice"], s["audio"]) for s in sentences] == [
         ("subtle-22", None, None),
         ("subtle-21", "af_heart", "subtle-21.mp3"),
+    ]
+
+
+def test_building_again_keeps_alternatives_of_unchanged_sentences():
+    _, previous = run(review("obtain", "11"), review("subtle", "21", "22"))
+    previous[0]["alternatives"] = ["got", "secured"]
+    previous[1]["alternatives"] = []
+    previous[2]["alternatives"] = ["slight"]
+    previous[2]["after"] = " change."
+
+    _, sentences = run(review("obtain", "11"), review("subtle", "21", "22"), previous=previous)
+
+    assert [(s["id"], s["alternatives"]) for s in sentences] == [
+        ("obtain-11", ["got", "secured"]),
+        ("subtle-21", []),
+        ("subtle-22", None),
     ]
 
 

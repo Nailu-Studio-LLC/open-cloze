@@ -31,6 +31,7 @@ def sentence(number=1, **changes):
         "licence": "CC BY 2.0 FR",
         "voice": "af_heart",
         "audio": f"{number}.mp3",
+        "alternatives": [],
         **changes,
     }
 
@@ -90,6 +91,14 @@ def test_word_rules(check, changes, message):
         ({"after": " a map."}, "has 4 words, but needs 5 to 16"),
         ({"after": " a" * 15}, "has 17 words, but needs 5 to 16"),
         ({"position": 1}, "position 1 is used twice"),
+        ({"alternatives": [""]}, "alternative `` is empty or has whitespace"),
+        ({"alternatives": ["  "]}, "alternative `  ` is empty or has whitespace"),
+        ({"alternatives": ["pick up"]}, "alternative `pick up` is empty or has whitespace"),
+        ({"alternatives": ["Got"]}, "alternative `Got` is not normalised"),
+        ({"alternatives": ["don’t"]}, "alternative `don’t` is not normalised"),
+        ({"alternatives": ["got", "got"]}, "duplicate alternative `got`"),
+        ({"alternatives": ["obtain"]}, "alternative `obtain` is a form of the word"),
+        ({"alternatives": ["obtained"]}, "alternative `obtained` is a form of the word"),
     ],
 )
 def test_sentence_rules(check, changes, message):
@@ -159,6 +168,9 @@ def test_duplicate_ids(check):
         sentence(2, position=2**31),
         sentence(2, audio=5),
         sentence(2, before="\0"),
+        sentence(2, alternatives="got"),
+        sentence(2, alternatives=[1]),
+        sentence(2, alternatives=["a\0"]),
     ],
 )
 def test_sentences_the_server_cannot_load(check, line):
@@ -203,3 +215,22 @@ def test_missing_audio_is_an_error_with_an_audio_folder(check, tmp_path):
     errors, warnings = check([word()], [sentence(1), sentence(2), sentence(3, audio=None)], audio)
     assert errors == ["obtain-2: no audio file `2.mp3`", "obtain-3: has no audio"]
     assert warnings == []
+
+
+def test_valid_alternatives_have_no_errors_or_warnings(check):
+    sentences = [
+        sentence(1, alternatives=["got", "secured"]),
+        sentence(2, alternatives=[]),
+    ]
+    assert check([word()], sentences) == ([], [])
+
+
+def test_missing_alternatives_is_a_warning(check):
+    sentences = [
+        sentence(1, alternatives=None),
+        without(sentence(2), "alternatives"),
+        sentence(3, alternatives=[]),
+    ]
+    errors, warnings = check([word()], sentences)
+    assert errors == []
+    assert warnings == ["2 sentences have no alternatives"]

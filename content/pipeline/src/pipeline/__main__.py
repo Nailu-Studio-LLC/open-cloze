@@ -10,6 +10,12 @@ from dataclasses import asdict
 from pathlib import Path
 
 from pipeline import fetch
+from pipeline.alternatives import (
+    AlternativesError,
+    call_openai_compatible,
+    generate_alternatives,
+    load_llm_config,
+)
 from pipeline.build import build, changed_text_warnings, write_json_lines, write_lines
 from pipeline.candidates import PER_WORD, find_candidates
 from pipeline.speak import VOICES, SpeakError, speak
@@ -40,6 +46,14 @@ def main() -> None:
     speech = commands.add_parser("speak", help="make the missing sentence audio with VoiceStudio")
     speech.add_argument("--only", metavar="SENTENCE_ID", help="make this clip again")
     speech.add_argument("--voice", choices=VOICES, help="the voice for --only")
+    alternatives = commands.add_parser(
+        "alternatives", help="generate natural sentence alternatives with an LLM"
+    )
+    alt_scope = alternatives.add_mutually_exclusive_group()
+    alt_scope.add_argument("--only", metavar="SENTENCE_ID", help="regenerate only this sentence")
+    alt_scope.add_argument(
+        "--all", dest="regenerate_all", action="store_true", help="regenerate every sentence"
+    )
     validation = commands.add_parser("validate", help="check content/data")
     validation.add_argument(
         "--audio-dir", type=Path, metavar="DIR", help="also check that every sentence has audio"
@@ -54,6 +68,8 @@ def main() -> None:
         sys.exit(_validate(arguments.audio_dir))
     elif arguments.command == "speak":
         sys.exit(_speak(arguments.only, arguments.voice))
+    elif arguments.command == "alternatives":
+        sys.exit(_alternatives(arguments.only, arguments.regenerate_all))
     else:
         missing = [name for name in fetch.SOURCES if not (RAW / name).exists()]
         if missing:
@@ -152,6 +168,25 @@ def _speak(only: str | None, voice: str | None) -> int:
         print(f"{clip.sentence_id} ({clip.voice}) {clip.path}")
         print(f"  text:  {clip.text}")
         print(f"  heard: {clip.heard}")
+    return 0
+
+
+def _alternatives(only: str | None, regenerate_all: bool) -> int:
+    try:
+        api_url, model, api_key = load_llm_config()
+        updated = generate_alternatives(
+            DATA / "sentences.jsonl",
+            DATA / "words.jsonl",
+            lambda prompt: call_openai_compatible(
+                prompt, api_url=api_url, model=model, api_key=api_key
+            ),
+            only=only,
+            regenerate_all=regenerate_all,
+        )
+    except AlternativesError as error:
+        print(f"error: {error}")
+        return 1
+    print(f"updated {updated} sentences")
     return 0
 
 

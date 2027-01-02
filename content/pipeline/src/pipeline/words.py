@@ -28,9 +28,12 @@ class Word:
     definition: str
 
 
+_APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "`": "'"})
+
+
 def normalise(text: str) -> str:
     """Lowercase, with straight apostrophes."""
-    return text.strip().lower().replace("’", "'")
+    return text.strip().lower().translate(_APOSTROPHES)
 
 
 def _rows(text: str) -> list[dict[str, str]]:
