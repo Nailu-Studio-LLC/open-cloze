@@ -286,3 +286,28 @@ test('the hint shows a changed ending', async ({ page }) => {
   await expect(page.getByText('Starts with c, ends with ia')).toBeVisible()
   await expect(blank(page)).toBeFocused()
 })
+
+test('an alternative word clears the blank and shows the first letter without a Hard penalty', async ({
+  page,
+}) => {
+  await start(page)
+  await answer(page, 'subtle')
+  await expect(page.getByRole('status')).toContainText('Correct.')
+  await page.keyboard.press('Enter')
+
+  const box = () => page.locator('.blank').boundingBox()
+  const before = (await box())!
+
+  await answer(page, 'get')
+  await expect(page.getByRole('alert')).toHaveText('That fits too. Try another word.')
+  await expect(blank(page)).toHaveValue('')
+  await expect(blank(page)).toBeFocused()
+  await expect(page.locator('.blank-hint')).toHaveText('O…')
+  await expect(page.locator('.clue .hint')).toHaveText('Starts with O')
+  await expect(page.locator('.clue .hint')).toHaveClass(/visually-hidden/)
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeEnabled()
+  expect((await box())!.width).toBe(before.width)
+
+  await answer(page, 'Obtain')
+  await expect(page.getByRole('status')).toContainText('Correct. Back in 5 days.')
+})

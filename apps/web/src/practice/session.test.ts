@@ -152,8 +152,63 @@ describe('answers', () => {
       text: 'abcd',
       nearMiss: 'typo',
       secondTry: true,
+      firstLetterCue: false,
       pending: null,
     })
+  })
+
+  test('an alternative near miss clears the text and reveals the first letter without marking hint used', () => {
+    const afterNearMiss = run(start(item('obtain')), { type: 'type', text: 'get' }, send, {
+      type: 'replied',
+      reply: { outcome: 'near_miss', reason: 'alternative' },
+    })
+    expect(afterNearMiss).toMatchObject({
+      phase: 'question',
+      text: '',
+      nearMiss: 'alternative',
+      secondTry: true,
+      firstLetterCue: true,
+      hint: false,
+      pending: null,
+    })
+
+    const retried = run(afterNearMiss, { type: 'type', text: 'obtain' }, send)
+    expect(retried.pending).toMatchObject({
+      answer: 'obtain',
+      second_try: true,
+      hint_used: false,
+    })
+  })
+
+  test('after an alternative near miss, hint upgrades to hint_used and network failure keeps the retry', () => {
+    const afterNearMiss = run(start(item('obtain')), { type: 'type', text: 'get' }, send, {
+      type: 'replied',
+      reply: { outcome: 'near_miss', reason: 'alternative' },
+    })
+
+    // Pressing / upgrades firstLetterCue to a full hint (hint_used: true).
+    const hinted = run(afterNearMiss, { type: 'hint' }, { type: 'type', text: 'obtain' }, send)
+    expect(hinted.hint).toBe(true)
+    expect(hinted.pending).toMatchObject({
+      answer: 'obtain',
+      second_try: true,
+      hint_used: true,
+    })
+
+    // A network failure on the unhinted retry keeps text, firstLetterCue, and pending unchanged.
+    const sent = run(afterNearMiss, { type: 'type', text: 'obtain' }, send)
+    const failed = run(sent, { type: 'send_failed', code: 'network' })
+    expect(failed).toMatchObject({
+      phase: 'question',
+      text: 'obtain',
+      firstLetterCue: true,
+      hint: false,
+      failure: 'network',
+      pending: sent.pending,
+    })
+    expect(failed.pending).toMatchObject({ second_try: true, hint_used: false })
+    const resent = run(failed, { type: 'send', gaveUp: false, reviewId: 'r2' })
+    expect(resent.pending).toEqual(sent.pending)
   })
 
   test('a retry after a network failure sends the same attempt', () => {

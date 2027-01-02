@@ -35,6 +35,8 @@ export interface State {
 
   text: string
   hint: boolean
+  /** Reveals the first letter after an alternative near miss, without marking a hint used. */
+  firstLetterCue: boolean
   secondTry: boolean
   nearMiss: Schemas['NearMissReason'] | null
   sending: boolean
@@ -64,6 +66,7 @@ export type Action =
 const freshCard = {
   text: '',
   hint: false,
+  firstLetterCue: false,
   secondTry: false,
   nearMiss: null,
   sending: false,
@@ -208,8 +211,11 @@ function replied(state: State, reply: AttemptResponse): State {
   const { current, pending } = state
   if (!current || !pending) return state
   if (reply.outcome === 'near_miss') {
+    const alternative = reply.reason === 'alternative'
     return {
       ...state,
+      text: alternative ? '' : state.text,
+      firstLetterCue: state.firstLetterCue || alternative,
       sending: false,
       pending: null,
       secondTry: true,

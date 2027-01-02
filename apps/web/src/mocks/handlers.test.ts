@@ -75,6 +75,20 @@ test('another form of the word gets one retry, then it is failed', async () => {
   })
 })
 
+test('an alternative word gets one retry, then it is failed', async () => {
+  const first = await attempt('obtain', { answer: 'get' })
+  expect(first.data).toEqual({ outcome: 'near_miss', reason: 'alternative' })
+  const second = await attempt('obtain', {
+    answer: 'get',
+    second_try: true,
+  })
+  expect(second.data).toMatchObject({
+    outcome: 'wrong',
+    answer: 'Obtain',
+    repeat: { after: 5 },
+  })
+})
+
 describe('the sample cards', () => {
   const sentences = cards.flatMap((c) => c.sentences)
   const full = (s: MockSentence) => s.before + s.answer + s.after

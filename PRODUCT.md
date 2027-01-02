@@ -31,9 +31,10 @@ sentence, hear the sentence, and meet the word again just before you would forge
 
 ## Capabilities and Constraints
 
-- Available now: summary of due and new words, practice queue, grading, near-miss retry,
-  first-and-last-letter hint, "I don't know", failed words returning in the session, 10 more new
-  words, and the daily new-word setting (0 to 100).
+- Available now: summary of due and new words, practice queue, grading, near-miss retry
+  (wrong form, typo, or a contextually natural alternative that reveals the first letter
+  without a `Hard` penalty), first-and-last-letter hint, "I don't know", failed words
+  returning in the session, 10 more new words, and the daily new-word setting (0 to 100).
 - No API yet: sign-in, data export, account deletion.
 - Nothing may reveal the answer before grading. That includes audio and the width of the
   blank.

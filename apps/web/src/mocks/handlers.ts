@@ -1,5 +1,5 @@
 // A fake API that keeps its state in memory until the page reloads.
-// It grades simply: the exact word, the two near misses below, or wrong.
+// It grades simply: the exact word, the near misses below, or wrong.
 import { HttpResponse } from 'msw'
 import { http } from 'msw/http'
 import type { components } from '../api/schema.ts'
@@ -16,6 +16,7 @@ const NEAR_MISSES: Record<
   { answer: string; reason: Schemas['NearMissReason'] }
 > = {
   subtle: { answer: 'subtel', reason: 'typo' },
+  obtain: { answer: 'get', reason: 'alternative' },
   criterion: { answer: 'criterion', reason: 'other_form' },
 }
 
