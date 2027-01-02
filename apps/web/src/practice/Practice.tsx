@@ -4,6 +4,7 @@ import { Failure, Sheet } from '../components.tsx'
 import { Blank } from './Blank.tsx'
 import { Done } from './Done.tsx'
 import { dueIn } from './due.ts'
+import { hintLeft } from './hint.ts'
 import { canContinue, missed, words, type State } from './session.ts'
 import { useAudio } from './useAudio.ts'
 import { usePractice } from './usePractice.ts'
@@ -70,6 +71,7 @@ function Card({ practice }: { practice: ReturnType<typeof usePractice> }) {
 
   if (!item) return null
   const asking = phase === 'question'
+  const left = state.hint ? hintLeft(text, item.first_letter, item.ending) : null
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -121,6 +123,7 @@ function Card({ practice }: { practice: ReturnType<typeof usePractice> }) {
           ref={input}
           state={blankState(state)}
           answer={reveal?.answer ?? ''}
+          hint={left}
           value={text}
           aria-label={t('practice.blank')}
           aria-describedby="sentence clue message"
@@ -137,7 +140,8 @@ function Card({ practice }: { practice: ReturnType<typeof usePractice> }) {
       <p className="clue" id="clue">
         <span className="pos">{item.pos}</span> {item.definition}
         {state.hint && (
-          <span className="hint">
+          // In sight only when the blank cannot show it. Screen readers always get it.
+          <span className={left === null ? 'hint' : 'hint visually-hidden'}>
             <Trans
               i18nKey={item.ending ? 'practice.hint_text' : 'practice.hint_start'}
               values={{ start: item.first_letter, end: item.ending }}
