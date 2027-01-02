@@ -12,7 +12,7 @@ The keyboard is enough for everything in practice:
 | Key | What it does |
 |---|---|
 | Enter | Check the answer, then go to the next card |
-| `/` | Show the first letter |
+| `/` | Hint: show the first and last letters |
 | Shift + Enter | I don't know |
 | Space | Play the sentence again, after answering |
 

@@ -74,9 +74,9 @@ an ordinary, quiet tool.
 **Key characteristics:**
 
 - One white sheet on a green ground, and one large sentence on the sheet.
-- Lime straps on both sides of the blank. They close up to the word when it is right.
+- Lime straps on both sides of the blank. They close on the word when it is right.
 - Flat surfaces. Nothing floats.
-- Nothing moves except the strap.
+- Nothing moves except the straps, and the sentence closing up to a right answer.
 
 ## Colors
 
@@ -129,8 +129,8 @@ at the bottom right of the sheet, and the secondary ones at the bottom left.
 - Up to 48rem wide: one column. The session list becomes one line, and the buttons follow
   the text, so that the on-screen keyboard does not cover them.
 
-**The Still Sentence Rule.** The sentence does not move between the question and the
-result. New text goes below it.
+**The Still Sentence Rule.** The sentence does not move while the user is typing, not even
+after a wrong answer. It closes up to the word once the answer is right.
 
 ## Elevation & Depth
 
@@ -156,8 +156,8 @@ that keeps the focus for the whole card.
 - **Question:** empty tile, action-green line, straps at the ends.
 - **Near miss:** red line, and a message below the clue.
 - **Wrong:** the answer is faint inside the blank, to type over.
-- **Correct:** no line, and the right strap closes up to the word in 0.15s. With reduced
-  motion it is there at once.
+- **Correct:** no line. The blank shrinks to the word, so that no gap is left, and the
+  straps close on it in 0.15s. With reduced motion they are there at once.
 
 ### Session list
 

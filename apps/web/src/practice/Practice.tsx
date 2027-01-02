@@ -137,10 +137,10 @@ function Card({ practice }: { practice: ReturnType<typeof usePractice> }) {
       <p className="clue" id="clue">
         <span className="pos">{item.pos}</span> {item.definition}
         {state.hint && (
-          <span className="starts">
+          <span className="hint">
             <Trans
-              i18nKey="practice.starts_with"
-              values={{ letter: item.first_letter }}
+              i18nKey={item.ending ? 'practice.hint_text' : 'practice.hint_start'}
+              values={{ start: item.first_letter, end: item.ending }}
               components={{ l: <b /> }}
             />
           </span>
@@ -171,7 +171,7 @@ function Card({ practice }: { practice: ReturnType<typeof usePractice> }) {
         {asking && (
           <>
             <button type="button" onClick={hint} disabled={state.hint || locked}>
-              {t('practice.first_letter')} <kbd>{t('keys.slash')}</kbd>
+              {t('practice.hint')} <kbd>{t('keys.slash')}</kbd>
             </button>
             <button type="button" onClick={() => practice.send(true)} disabled={locked}>
               {t('practice.give_up')} <kbd>{t('keys.shift_enter')}</kbd>

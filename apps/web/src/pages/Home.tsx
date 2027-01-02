@@ -7,7 +7,7 @@ import { useLoaded } from '../useLoaded.ts'
 
 const KEYS = [
   ['enter', 'check'],
-  ['slash', 'first_letter'],
+  ['slash', 'hint'],
   ['shift_enter', 'give_up'],
   ['space', 'play'],
 ] as const

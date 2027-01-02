@@ -19,6 +19,7 @@ const item = (word_id: string, is_new = true): PracticeItem => ({
   before: 'A ',
   after: '.',
   first_letter: word_id.charAt(0),
+  ending: word_id.slice(-1),
   pos: 'noun',
   definition: 'something',
   is_new,

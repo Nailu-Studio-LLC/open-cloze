@@ -72,7 +72,7 @@ test('a whole session, by keyboard only', async ({ page }) => {
 test('the hint and giving up have keys', async ({ page }) => {
   await start(page)
   await page.keyboard.press('/')
-  await expect(page.getByText('Starts with s')).toBeVisible()
+  await expect(page.getByText('Starts with s, ends with e')).toBeVisible()
   await expect(blank(page)).toHaveValue('')
   await page.keyboard.press('Shift+Enter')
   await expect(page.getByRole('status')).toContainText('Here it is.')
@@ -144,7 +144,7 @@ test('practice goes on without audio', async ({ page }) => {
 })
 
 for (const width of [390, 800, 1440]) {
-  test(`the sentence does not move when graded, at ${width}px`, async ({ page }) => {
+  test(`the sentence stays until the answer is right, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await start(page)
     const box = () => page.locator('.blank').boundingBox()
@@ -159,7 +159,13 @@ for (const width of [390, 800, 1440]) {
     expect(next.width).toBe(before.width)
     await answer(page, 'obtain')
     await expect(page.getByRole('status')).toContainText('Correct.')
-    expect(await box()).toEqual(next)
+    // No gap is left behind the word.
+    const gap = await page.locator('.blank').evaluate((blank) => {
+      const word = blank.querySelector('.blank-word')!
+      return blank.getBoundingClientRect().right - word.getBoundingClientRect().right
+    })
+    expect(gap).toBeCloseTo(0, 0)
+    expect((await box())!.width).toBeLessThan(next.width)
   })
 }
 
@@ -182,4 +188,20 @@ test('the credits link to the sources and the source code', async ({ page }) => 
   for (const name of ['Tatoeba', 'Kokoro 82M', 'New Academic Word List 1.2', 'source code']) {
     await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', /^https:/)
   }
+})
+
+test('the hint shows a changed ending', async ({ page }) => {
+  await page.goto('/practice')
+  await expect(blank(page)).toBeFocused()
+  const words = ['subtle', 'obtain', 'variance', 'consensus', 'paradigm', 'hypothesis']
+  words.push('allocate', 'diminish', 'ambiguous', 'empirical', 'inhibit')
+  for (const word of words) {
+    await answer(page, word)
+    await expect(page.getByRole('status')).toContainText('Correct.')
+    await page.keyboard.press('Enter')
+  }
+  await page.getByRole('button', { name: 'Learn 10 more' }).click()
+  await page.getByRole('button', { name: 'Hint' }).click()
+  await expect(page.getByText('Starts with c, ends with ia')).toBeVisible()
+  await expect(blank(page)).toBeFocused()
 })

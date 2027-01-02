@@ -73,6 +73,13 @@ function summary(): Schemas['Summary'] {
   }
 }
 
+/** Like `hint.rs` on the server, but without its care for short words. */
+function ending(word: string, answer: string) {
+  let shared = 0
+  while (shared < word.length && word[shared] === answer[shared]?.toLowerCase()) shared++
+  return answer.slice(shared - 1)
+}
+
 /** The card with the sentence seen least recently. */
 function item(card: MockCard): Schemas['PracticeItem'] {
   const lastSeen = (s: MockSentence) => state.seen.lastIndexOf(s.sentence_id)
@@ -85,6 +92,7 @@ function item(card: MockCard): Schemas['PracticeItem'] {
     before: sentence.before,
     after: sentence.after,
     first_letter: sentence.answer.charAt(0),
+    ending: ending(card.word_id, sentence.answer),
     pos: card.pos,
     definition: card.definition,
     is_new: state.progress.get(card.word_id) === 'new',

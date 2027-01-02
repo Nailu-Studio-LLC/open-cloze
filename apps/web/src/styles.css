@@ -459,21 +459,28 @@ button[aria-disabled='true'] kbd {
   box-shadow: inset 0 -0.09em var(--error);
 }
 
-/* The word is fixed in place: the right strap closes up to it. */
+/* The word is fixed in place: the straps and the sentence close up to it. */
+.blank[data-state='correct'],
 .blank[data-state='correct'] .blank-word {
   min-width: 0;
   box-shadow: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .blank[data-state='correct'] .blank-word::before {
+    --from: -0.3em;
+    animation: strap 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
   .blank[data-state='correct'] .blank-word::after {
+    --from: 0.3em;
     animation: strap 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
 @keyframes strap {
   from {
-    left: calc(8.4em - 0.13em);
+    translate: var(--from);
   }
 }
 
@@ -491,7 +498,7 @@ button[aria-disabled='true'] kbd {
   font: 500 1em var(--word);
 }
 
-.starts {
+.hint {
   display: block;
   margin-top: 0.5rem;
 }
