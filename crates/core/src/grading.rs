@@ -10,6 +10,7 @@ const MIN_TYPO_LENGTH: usize = 5;
 pub enum Verdict {
     Correct,
     OtherForm,
+    Alternative,
     Typo,
     Wrong,
 }
@@ -22,8 +23,14 @@ pub enum Rating {
     Good,
 }
 
-/// Judges one answer. `forms` and `lexicon` must be lowercase.
-pub fn check(answer: &str, expected: &str, forms: &[String], lexicon: &HashSet<String>) -> Verdict {
+/// Judges one answer. `forms`, `alternatives` and `lexicon` must be normalised lowercase.
+pub fn check(
+    answer: &str,
+    expected: &str,
+    forms: &[String],
+    alternatives: &[String],
+    lexicon: &HashSet<String>,
+) -> Verdict {
     let answer = normalise(answer);
     let expected = normalise(expected);
 
@@ -31,6 +38,8 @@ pub fn check(answer: &str, expected: &str, forms: &[String], lexicon: &HashSet<S
         Verdict::Correct
     } else if forms.contains(&answer) {
         Verdict::OtherForm
+    } else if alternatives.contains(&answer) {
+        Verdict::Alternative
     } else if lexicon.contains(&answer) {
         // Another real word is not a slip of the fingers.
         Verdict::Wrong
@@ -67,35 +76,76 @@ mod tests {
     fn checks_answers() {
         use Verdict::*;
 
-        let lexicon: HashSet<String> = ["affect", "effect", "subtle", "drop", "dropped", "obtain"]
-            .map(String::from)
-            .into();
-        // (answer, expected, forms, verdict)
-        let cases: &[(&str, &str, &[&str], Verdict)] = &[
-            ("subtle", "subtle", &["subtle"], Correct),
-            ("  Subtle ", "subtle", &["subtle"], Correct),
-            ("subtle", "Subtle", &["subtle"], Correct),
-            ("don\u{2019}t", "don't", &["don't"], Correct),
-            ("don\u{2018}t", "don't", &["don't"], Correct),
-            ("don`t", "don't", &["don't"], Correct),
-            ("drop", "dropped", &["drop", "dropped"], OtherForm),
-            ("subtel", "subtle", &["subtle"], Typo),  // swap
-            ("subtl", "subtle", &["subtle"], Typo),   // deletion
-            ("subttle", "subtle", &["subtle"], Typo), // insertion
-            ("subtla", "subtle", &["subtle"], Typo),  // substitution
-            ("affect", "effect", &["effect", "effects"], Wrong), // a different real word
-            ("sutbel", "subtle", &["subtle"], Wrong), // two edits
-            ("grap", "graph", &["graph"], Typo),      // expected has 5 letters
-            ("aci", "acid", &["acid"], Wrong),        // expected has 4
-            ("naive", "naïve", &["naïve"], Typo),     // one edit in characters
-            ("caf", "café", &["café"], Wrong),        // 4 characters, 5 bytes
-            ("", "subtle", &["subtle"], Wrong),
+        let lexicon: HashSet<String> = [
+            "affect", "effect", "subtle", "drop", "dropped", "obtain", "got", "acquired",
+        ]
+        .map(String::from)
+        .into();
+        // (answer, expected, forms, alternatives, verdict)
+        type Case<'a> = (&'a str, &'a str, &'a [&'a str], &'a [&'a str], Verdict);
+        let cases: &[Case<'_>] = &[
+            ("subtle", "subtle", &["subtle"], &[], Correct),
+            ("  Subtle ", "subtle", &["subtle"], &[], Correct),
+            ("subtle", "Subtle", &["subtle"], &[], Correct),
+            ("don\u{2019}t", "don't", &["don't"], &[], Correct),
+            ("don\u{2018}t", "don't", &["don't"], &[], Correct),
+            ("don`t", "don't", &["don't"], &[], Correct),
+            ("drop", "dropped", &["drop", "dropped"], &[], OtherForm),
+            ("subtel", "subtle", &["subtle"], &[], Typo), // swap
+            ("subtl", "subtle", &["subtle"], &[], Typo),  // deletion
+            ("subttle", "subtle", &["subtle"], &[], Typo), // insertion
+            ("subtla", "subtle", &["subtle"], &[], Typo), // substitution
+            ("affect", "effect", &["effect", "effects"], &[], Wrong), // a different real word
+            ("sutbel", "subtle", &["subtle"], &[], Wrong), // two edits
+            ("grap", "graph", &["graph"], &[], Typo),     // expected has 5 letters
+            ("aci", "acid", &["acid"], &[], Wrong),       // expected has 4
+            ("naive", "naïve", &["naïve"], &[], Typo),    // one edit in characters
+            ("caf", "café", &["café"], &[], Wrong),       // 4 characters, 5 bytes
+            ("", "subtle", &["subtle"], &[], Wrong),
+            // Alternatives: matched before lexicon, after expected and forms.
+            (
+                "got",
+                "obtained",
+                &["obtain", "obtained"],
+                &["got", "secured"],
+                Alternative,
+            ),
+            (
+                "obtained",
+                "obtained",
+                &["obtain", "obtained"],
+                &["obtained", "got"],
+                Correct,
+            ),
+            (
+                "obtain",
+                "obtained",
+                &["obtain", "obtained"],
+                &["obtain", "got"],
+                OtherForm,
+            ),
+            (
+                "  DON\u{2019}T ",
+                "cannot",
+                &["cannot"],
+                &["don't"],
+                Alternative,
+            ),
+            (
+                "aquired",
+                "obtained",
+                &["obtain", "obtained"],
+                &["acquired"],
+                Wrong,
+            ),
         ];
 
-        for &(answer, expected, forms, verdict) in cases {
+        for &(answer, expected, forms, alternatives, verdict) in cases {
             let forms: Vec<String> = forms.iter().map(|form| form.to_string()).collect();
+            let alternatives: Vec<String> =
+                alternatives.iter().map(|alt| alt.to_string()).collect();
             assert_eq!(
-                check(answer, expected, &forms, &lexicon),
+                check(answer, expected, &forms, &alternatives, &lexicon),
                 verdict,
                 "answer {answer:?}, expected {expected:?}"
             );
