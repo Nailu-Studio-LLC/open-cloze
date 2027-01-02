@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Starts the whole app for local development. Ctrl+C stops the server and the web app.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+[ -f .env ] || cp .env.example .env
+docker compose -f compose.dev.yaml up -d --wait
+cargo run -p open-cloze-server -- migrate
+cargo run -p open-cloze-server -- load-content
+
+# Install only when the lockfile has changed.
+if [ ! apps/web/node_modules/.package-lock.json -nt apps/web/package-lock.json ]; then
+  npm --prefix apps/web ci
+fi
+
+cargo run -p open-cloze-server -- serve &
+trap 'kill $! 2>/dev/null || true' EXIT
+npm --prefix apps/web run dev -- --clearScreen false

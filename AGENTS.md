@@ -20,10 +20,13 @@ open-cloze is free, open-source fill-in-the-blank English vocabulary practice.
 - `content/data/`: committed content, built by the pipeline. Licences are in
   `content/LICENCES.md`
 - `compose.dev.yaml`: Postgres for development and tests
+- `dev`: starts Postgres, the server and the web app
 
 ## Commands
 
 ```sh
+./dev                                             # run the whole app; Ctrl+C stops it
+
 docker compose -f compose.dev.yaml up -d --wait   # start Postgres
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
