@@ -167,6 +167,39 @@ for (const width of [390, 800, 1440]) {
     expect(gap).toBeCloseTo(0, 0)
     expect((await box())!.width).toBeLessThan(next.width)
   })
+
+  test(`no space is left after the answer is given, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await start(page)
+    const blankWidth = async () => (await page.locator('.blank').boundingBox())!.width
+    const question = await blankWidth()
+    await page.keyboard.press('Shift+Enter')
+    await expect(page.getByRole('status')).toContainText('Here it is.')
+    const shown = await blankWidth()
+    // As wide as the word and its padding.
+    const word = await page.locator('.blank').evaluate((blank) => {
+      const range = document.createRange()
+      range.selectNodeContents(blank.querySelector('.blank-word')!)
+      const { paddingLeft, paddingRight } = getComputedStyle(blank.querySelector('input')!)
+      return range.getBoundingClientRect().width + parseFloat(paddingLeft) + parseFloat(paddingRight)
+    })
+    expect(shown).toBeLessThan(question)
+    expect(shown).toBeCloseTo(word, 0)
+
+    // The sentence stays while the word is typed, and after a slip.
+    for (const text of ['x', 'sub', 'subtle']) {
+      await blank(page).fill(text)
+      expect(await blankWidth()).toBeCloseTo(shown, 0)
+    }
+    // Longer text stays readable.
+    await blank(page).fill('subtlexxxxxx')
+    expect(await blankWidth()).toBeGreaterThan(shown)
+
+    await blank(page).fill('subtle')
+    await page.keyboard.press('Enter')
+    await expect(blank(page)).toHaveValue('')
+    expect(await blankWidth()).toBe(question)
+  })
 }
 
 test('settings are checked and saved', async ({ page }) => {

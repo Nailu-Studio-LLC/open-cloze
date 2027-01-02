@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 
 interface Props extends ComponentProps<'input'> {
   value: string
-  state: 'question' | 'correct' | 'wrong'
+  state: 'question' | 'correct' | 'wrong' | 'gave_up'
   /** Shown faintly in the blank, to type over. */
   answer: string
 }
@@ -18,7 +18,11 @@ export function Blank({ state, answer, value, ...input }: Props) {
       {/* Behind the input, and as wide as the word once it is correct. */}
       <span className="blank-word" aria-hidden="true">
         <span className="blank-typed">{value}</span>
-        {state === 'wrong' && followsAnswer && answer.slice(value.length)}
+        {(state === 'wrong' || state === 'gave_up') &&
+          followsAnswer &&
+          answer.slice(value.length)}
+        {/* Keeps the blank as wide as the word while it is typed. */}
+        {state === 'gave_up' && <span className="blank-size">{answer}</span>}
       </span>
       <input
         {...input}
