@@ -155,6 +155,9 @@ that cannot be used yet is tile with soft ink. Key names are hidden on phones.
 that keeps the focus for the whole card.
 
 - **Question:** empty tile, action-green line, straps at the ends.
+- **Hint:** the first and last letters are faint inside the blank, as `s…e`, to type over.
+  The blank keeps its width. If the typed text starts with another letter, the hint is a
+  line under the clue instead.
 - **Near miss:** red line, and a message below the clue.
 - **Wrong:** the answer is faint inside the blank, to type over.
 - **Gave up:** as for wrong, but the blank shrinks to the word, so that no gap is left.

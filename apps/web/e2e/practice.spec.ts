@@ -200,6 +200,54 @@ for (const width of [390, 800, 1440]) {
     await expect(blank(page)).toHaveValue('')
     expect(await blankWidth()).toBe(question)
   })
+
+  test(`the hint is inside the blank, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await start(page)
+    const left = page.locator('.blank-left')
+    const line = page.locator('.hint')
+    const box = () => page.locator('.blank').boundingBox()
+    const before = await box()
+
+    await page.keyboard.press('/')
+    await expect(left).toHaveText('s…e')
+    await expect(line).toHaveClass(/visually-hidden/)
+    await expect(blank(page)).toHaveValue('')
+    await expect(blank(page)).toHaveAccessibleDescription(/Starts with s, ends with e/)
+
+    for (const [text, rest] of [
+      ['su', '…e'],
+      ['subtle', ''],
+    ]) {
+      await blank(page).fill(text)
+      await expect(left).toHaveText(rest)
+      await expect(line).toHaveClass(/visually-hidden/)
+      expect(await box()).toEqual(before)
+    }
+
+    // The blank cannot show the hint behind other letters, so the line does.
+    await blank(page).fill('x')
+    await expect(left).toHaveCount(0)
+    await expect(line).not.toHaveClass(/visually-hidden/)
+    expect(await box()).toEqual(before)
+
+    await page.keyboard.press('Shift+Enter')
+    await expect(page.getByRole('status')).toContainText('Here it is.')
+    await expect(left).toHaveCount(0)
+    await expect(line).toHaveCount(0)
+  })
+
+  test(`the hint does not widen the blank, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await start(page)
+    const box = () => page.locator('.blank').boundingBox()
+    await blank(page).fill('subtlesubtlesubtles')
+    const before = await box()
+    await page.keyboard.press('/')
+    await expect(page.locator('.blank-left')).toHaveText('…e')
+    expect(await box()).toEqual(before)
+    await expect(page.locator('.blank-hint')).toHaveCSS('overflow', 'hidden')
+  })
 }
 
 test('settings are checked and saved', async ({ page }) => {
