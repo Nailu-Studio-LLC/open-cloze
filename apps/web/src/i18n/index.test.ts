@@ -7,10 +7,11 @@ describe('the message catalogue', () => {
     expect(i18n.exists(`errors.${code}`)).toBe(true)
   })
 
-  test('has both near-miss messages', () => {
+  test('has all near-miss messages', () => {
     expect(nearMissReasonValues.map((r) => i18n.t(`near_miss.${r}`))).toEqual([
       'Right word, different form',
       'Almost. Check the spelling',
+      'That fits too. Try another word.',
     ])
   })
 })

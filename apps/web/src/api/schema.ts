@@ -169,7 +169,7 @@ export interface components {
             mode: components["schemas"]["AuthMode"];
         };
         /** @enum {string} */
-        NearMissReason: "other_form" | "typo";
+        NearMissReason: "other_form" | "typo" | "alternative";
         /** @description One card to answer. It must never contain the answer or the full sentence. */
         PracticeItem: {
             /** @description Sentence text after the blank. Can be empty. */
@@ -612,4 +612,4 @@ export const attemptResponseOneOf2OutcomeValues: ReadonlyArray<Extract<Flattened
 }>["outcome"]> = ["wrong"];
 export const authModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AuthMode"]> = ["local", "google"];
 export const errorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ErrorCode"]> = ["invalid_request", "empty_answer", "bad_origin", "bad_host", "not_found", "card_not_due", "unknown_card", "invalid_settings", "internal"];
-export const nearMissReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NearMissReason"]> = ["other_form", "typo"];
+export const nearMissReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["NearMissReason"]> = ["other_form", "typo", "alternative"];

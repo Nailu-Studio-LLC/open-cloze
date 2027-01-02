@@ -5,6 +5,7 @@ from pathlib import Path
 
 from pipeline.candidates import MAX_WORDS, MIN_WORDS
 from pipeline.matching import contains_form, find_tokens, plain
+from pipeline.words import normalise
 
 MAX_SENTENCES = 3
 
@@ -37,16 +38,23 @@ def validate(data: Path, audio_dir: Path | None = None) -> tuple[list[str], list
             errors.append(f"{sentence['id']}: position {sentence['position']} is used twice")
         places.add(place)
 
+    warnings = []
     silent = [sentence["id"] for sentence in sentences if not sentence.get("audio")]
     if audio_dir is None:
-        return errors, [f"{len(silent)} sentences have no audio"] if silent else []
-    for sentence in sentences:
-        audio = sentence.get("audio")
-        if not audio:
-            errors.append(f"{sentence['id']}: has no audio")
-        elif not (audio_dir / audio).is_file():
-            errors.append(f"{sentence['id']}: no audio file `{audio}`")
-    return errors, []
+        if silent:
+            warnings.append(f"{len(silent)} sentences have no audio")
+    else:
+        for sentence in sentences:
+            audio = sentence.get("audio")
+            if not audio:
+                errors.append(f"{sentence['id']}: has no audio")
+            elif not (audio_dir / audio).is_file():
+                errors.append(f"{sentence['id']}: no audio file `{audio}`")
+
+    unverified = [sentence["id"] for sentence in sentences if sentence.get("alternatives") is None]
+    if unverified:
+        warnings.append(f"{len(unverified)} sentences have no alternatives")
+    return errors, warnings
 
 
 def _word_problems(word: dict) -> list[str]:
@@ -79,6 +87,19 @@ def _sentence_problems(sentence: dict, forms_of: dict[str, list[str]]) -> list[s
         problems.append(f"the answer `{sentence['answer']}` is not a form of the word")
     if contains_form(sentence["before"], forms) or contains_form(sentence["after"], forms):
         problems.append("the sentence gives the answer away")
+    alternatives = sentence.get("alternatives")
+    if alternatives is not None:
+        seen = set()
+        for alt in alternatives:
+            if not alt or any(ch.isspace() for ch in alt):
+                problems.append(f"alternative `{alt}` is empty or has whitespace")
+            elif alt != normalise(alt):
+                problems.append(f"alternative `{alt}` is not normalised")
+            elif alt in seen:
+                problems.append(f"duplicate alternative `{alt}`")
+            elif alt in forms or alt == normalise(sentence["answer"]):
+                problems.append(f"alternative `{alt}` is a form of the word")
+            seen.add(alt)
     return problems
 
 
@@ -125,6 +146,7 @@ SENTENCE = {
     "author": _is_text,
     "licence": _is_text,
     "audio": lambda value: value is None or _is_text(value),
+    "alternatives": lambda value: value is None or _is_forms(value),
 }
 
 

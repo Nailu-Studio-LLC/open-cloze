@@ -107,7 +107,8 @@
   },
   "near_miss": {
     "other_form": "Right word, different form",
-    "typo": "Almost. Check the spelling"
+    "typo": "Almost. Check the spelling",
+    "alternative": "That fits too. Try another word."
   },
   "errors": {
     "network": "Could not reach the server.",

@@ -22,7 +22,7 @@ def build(
     A review line has a `word_id`, the chosen `source_ids` in order, and a new
     `definition` or null. It may have a corrected `pos`. A word with no
     `source_ids` is left out. Sentences that are the same in `previous` keep
-    their audio.
+    their audio and alternatives.
     """
     review_of = {}
     for review in reviews:
@@ -61,7 +61,9 @@ def build(
             if source_id not in by_source_id:
                 raise ValueError(f"{word.id}: sentence {source_id} is not a candidate")
             sentence = _sentence(word.id, position, by_source_id[source_id])
-            _keep_audio(sentence, old.get(sentence["id"]))
+            previous_sentence = old.get(sentence["id"])
+            _keep_audio(sentence, previous_sentence)
+            _keep_alternatives(sentence, previous_sentence)
             built_sentences.append(sentence)
     return built_words, built_sentences
 
@@ -80,6 +82,7 @@ def _sentence(word_id: str, position: int, candidate: Candidate) -> dict:
         "licence": LICENCE,
         "voice": None,
         "audio": None,
+        "alternatives": None,
     }
 
 
@@ -87,6 +90,11 @@ def _keep_audio(sentence: dict, old: dict | None) -> None:
     if old and _has_same_text(old, sentence):
         sentence["voice"] = old["voice"]
         sentence["audio"] = old["audio"]
+
+
+def _keep_alternatives(sentence: dict, old: dict | None) -> None:
+    if old and _has_same_text(old, sentence):
+        sentence["alternatives"] = old.get("alternatives")
 
 
 def _has_same_text(one: dict, other: dict) -> bool:

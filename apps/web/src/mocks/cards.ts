@@ -3,6 +3,7 @@
 // How to reach each state (grading is in handlers.ts):
 //   correct       any card: type its `answer` below
 //   typo          "subtle" card: type `subtel`
+//   alternative   "obtain" card: type `get`
 //   other form    "criteria" card: type `criterion`
 //   wrong         a second near miss, anything else, or giving up
 //   failed audio  "diminish" card: answer it, right or wrong, then play
