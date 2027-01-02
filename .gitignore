@@ -1,6 +1,7 @@
 # Local planning notes
 docs/superpowers/
 .superpowers/
+.impeccable/
 
 # Secrets and local settings
 .env

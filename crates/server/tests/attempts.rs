@@ -276,6 +276,7 @@ async fn a_failed_word_comes_back_with_another_sentence(pool: PgPool) {
                 "before": "There is a ",
                 "after": " difference between the two words.",
                 "first_letter": "s",
+                "ending": "e",
                 "pos": "adj.",
                 "definition": "not obvious; hard to notice",
                 "is_new": false,

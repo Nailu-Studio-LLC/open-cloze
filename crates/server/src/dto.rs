@@ -34,7 +34,11 @@ pub struct PracticeItem {
     pub before: String,
     /// Sentence text after the blank. Can be empty.
     pub after: String,
+    /// For the hint, with `ending`.
     pub first_letter: String,
+    /// The last letter of the base word and any inflection, such as `ned` for
+    /// "obtained". Empty if that would show the whole answer.
+    pub ending: String,
     pub pos: String,
     pub definition: String,
     pub is_new: bool,

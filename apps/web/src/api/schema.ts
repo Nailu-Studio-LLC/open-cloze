@@ -177,6 +177,12 @@ export interface components {
             /** @description Sentence text before the blank. Can be empty. */
             before: string;
             definition: string;
+            /**
+             * @description The last letter of the base word and any inflection, such as `ned` for
+             *     "obtained". Empty if that would show the whole answer.
+             */
+            ending: string;
+            /** @description For the hint, with `ending`. */
             first_letter: string;
             is_new: boolean;
             pos: string;

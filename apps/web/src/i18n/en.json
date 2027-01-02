@@ -1,14 +1,116 @@
 {
-  "home": {
+  "app": {
+    "name": "open-cloze",
+    "title": "{{page}} · open-cloze",
+    "skip": "Skip to content",
+    "nav": "Main"
+  },
+  "pages": {
+    "home": "Home",
+    "practice": "Practice",
+    "settings": "Settings",
+    "credits": "Credits",
+    "not_found": "Page not found"
+  },
+  "common": {
     "loading": "Loading…",
-    "reviews_due": "Reviews due: {{count}}",
-    "new_left": "New words left today: {{count}}"
+    "retry": "Try again",
+    "go_home": "Go to Home"
+  },
+  "home": {
+    "reviews_due_one": "<n>{{count}}</n> review due",
+    "reviews_due_other": "<n>{{count}}</n> reviews due",
+    "new_left_one": "<n>{{count}}</n> new word left today",
+    "new_left_other": "<n>{{count}}</n> new words left today",
+    "start": "Start",
+    "nothing": "You are done for now. Words come back when you are about to forget them."
+  },
+  "keys": {
+    "title": "Keys",
+    "check": "Check, then next",
+    "hint": "Hint: first and last letters",
+    "give_up": "I don't know",
+    "play": "Play again",
+    "enter": "Enter",
+    "slash": "/",
+    "shift_enter": "Shift + Enter",
+    "space": "Space"
+  },
+  "practice": {
+    "session": "This session",
+    "session_empty": "Words you answer are kept here.",
+    "missed_one": "{{count}} missed",
+    "missed_other": "{{count}} missed",
+    "missed_note": "back soon",
+    "new": "New word",
+    "review": "Review",
+    "reviews_due_one": "{{count}} review due",
+    "reviews_due_other": "{{count}} reviews due",
+    "new_left_one": "{{count}} new word left",
+    "new_left_other": "{{count}} new words left",
+    "blank": "Missing word",
+    "blank_spoken": "blank",
+    "hint": "Hint",
+    "hint_text": "Starts with <l>{{start}}</l>, ends with <l>{{end}}</l>",
+    "hint_start": "Starts with <l>{{start}}</l>",
+    "give_up": "I don't know",
+    "check": "Check",
+    "send_again": "Send again",
+    "next": "Next",
+    "correct": "Correct.",
+    "wrong": "Not this time.",
+    "gave_up": "Here it is.",
+    "answer_is": "The answer is {{answer}}.",
+    "you_typed": "You typed <w>{{typed}}</w>",
+    "retype": "Type the word to continue",
+    "play": "Play again",
+    "audio_failed": "The audio did not load.",
+    "credit": "Sentence by {{author}}, {{licence}}",
+    "answer_kept": "Your answer is kept."
+  },
+  "due": {
+    "session": "Back later in this session.",
+    "minutes_one": "Back in {{count}} minute.",
+    "minutes_other": "Back in {{count}} minutes.",
+    "hours_one": "Back in {{count}} hour.",
+    "hours_other": "Back in {{count}} hours.",
+    "days_one": "Back tomorrow.",
+    "days_other": "Back in {{count}} days."
+  },
+  "done": {
+    "title": "All caught up",
+    "practised_one": "You practised {{count}} word this session.",
+    "practised_other": "You practised {{count}} words this session.",
+    "more": "Learn 10 more",
+    "no_more": "There are no more new words to learn."
+  },
+  "settings": {
+    "new_per_day": "New words per day",
+    "new_per_day_help": "From 0 to 100. You can always learn 10 more from the practice page.",
+    "invalid": "Enter a whole number from 0 to 100.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "time_zone": "A new day starts at midnight in <z>{{zone}}</z>, the time zone of this browser."
+  },
+  "credits": {
+    "words": "Words and definitions",
+    "words_text": "From the <nawl>New Academic Word List 1.2</nawl> and the <ngsl>New General Service List 1.2</ngsl> by Browne, C., Culligan, B. and Phillips, J., under <licence>CC BY-SA 4.0</licence>. Some definitions were changed.",
+    "sentences": "Sentences",
+    "sentences_text": "From <tatoeba>Tatoeba</tatoeba>, under <licence>CC BY 2.0 FR</licence>. The author of each sentence is shown after you answer.",
+    "audio": "Audio",
+    "audio_text": "Made with <kokoro>Kokoro 82M</kokoro>, which is licensed under <licence>Apache-2.0</licence>.",
+    "fonts": "Fonts",
+    "fonts_text": "<besley>Besley</besley> and <public>Public Sans</public>, under the <licence>SIL Open Font License 1.1</licence>.",
+    "code": "Code",
+    "code_text": "open-cloze is free software under <licence>AGPL-3.0</licence>. Read or change the <repo>source code</repo>."
   },
   "near_miss": {
     "other_form": "Right word, different form",
     "typo": "Almost. Check the spelling"
   },
   "errors": {
+    "network": "Could not reach the server.",
     "invalid_request": "The app sent a request the server could not read.",
     "empty_answer": "Type an answer first.",
     "bad_origin": "This request came from another site, so it was blocked.",

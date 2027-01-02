@@ -110,6 +110,7 @@ describe('the sample cards', () => {
         'after',
         'before',
         'definition',
+        'ending',
         'first_letter',
         'is_new',
         'pos',

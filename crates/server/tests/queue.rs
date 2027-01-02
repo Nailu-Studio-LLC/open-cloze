@@ -71,6 +71,7 @@ async fn new_words_are_ordered_by_rank(pool: PgPool) {
             "before": "Tom kept dropping ",
             "after": " hints.",
             "first_letter": "s",
+            "ending": "e",
             "pos": "adj.",
             "definition": "not obvious; hard to notice",
             "is_new": true,

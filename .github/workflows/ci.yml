@@ -52,6 +52,9 @@ jobs:
       - run: npm --prefix apps/web run typecheck
       - run: npm --prefix apps/web test
       - run: npm --prefix apps/web run build
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: apps/web
+      - run: npm --prefix apps/web run e2e
 
   # The pipeline's own tests, and the committed content. CI does not download the source data.
   content:

@@ -6,6 +6,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use jiff_sqlx::ToSqlx;
+use open_cloze_core::hint::ending;
 use open_cloze_core::scheduling::day_start;
 use sqlx::{FromRow, PgConnection, Postgres, Transaction};
 use uuid::Uuid;
@@ -26,7 +27,7 @@ const MORE_NEW: i64 = 10;
 macro_rules! shown_words {
     () => {
         "WITH shown AS (
-             SELECT w.id, w.pos, w.rank, d.text AS definition
+             SELECT w.id, w.word, w.pos, w.rank, d.text AS definition
              FROM words w
              JOIN definitions d ON d.word_id = w.id AND d.language = $2
              WHERE w.retired_at IS NULL AND EXISTS (
@@ -42,7 +43,7 @@ macro_rules! items_from_picked {
     ($seen:literal) => {
         concat!(
             " SELECT p.id AS word_id, s.id AS sentence_id, s.before, s.after,
-                 left(s.answer, 1) AS first_letter, p.pos, p.definition, p.is_new
+                 p.word, s.answer, p.pos, p.definition, p.is_new
              FROM picked p
              CROSS JOIN LATERAL (
                  SELECT id, before, answer, after FROM sentences
@@ -260,7 +261,9 @@ struct ItemRow {
     sentence_id: String,
     before: String,
     after: String,
-    first_letter: String,
+    word: String,
+    /// Must not leave the server: only the hint is made from it.
+    answer: String,
     pos: String,
     definition: String,
     is_new: bool,
@@ -273,7 +276,8 @@ impl From<ItemRow> for PracticeItem {
             sentence_id: row.sentence_id,
             before: row.before,
             after: row.after,
-            first_letter: row.first_letter,
+            first_letter: row.answer.chars().take(1).collect(),
+            ending: ending(&row.word, &row.answer),
             pos: row.pos,
             definition: row.definition,
             is_new: row.is_new,
